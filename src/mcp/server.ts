@@ -64,31 +64,25 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
           return nodeGet(args)
         case 'tx_catalog':
           return text({
-            name: 'tree.路径.字段.动作',
-            trees: {
+            model: '节点.动作，动作只有 modify 与 delete；modify 可一次改 1~多个字段，多值字段整体替换',
+            nodes: {
               spec: {
-                pathExample: 'bqc/ui/release',
-                actions: {
-                  add: 'value 为标题，payload 为正文',
-                  delete: '只能删除叶节点',
-                  modify: { fields: { body: 'payload 为新正文', title: 'value 为新标题', parent: 'value 为新父路径或 null' } },
-                },
+                example: 'spec.bqc/ui/release',
+                fields: { title: '单值', body: '单值', children: '多值，子规格地址数组' },
+                note: '新增规格 = 父节点 children 追加路径 + 新节点 modify 至少 title',
               },
               component: {
-                pathExample: 'bqc、bqc.version/0.0.9、bqc.dependency/lib-x',
-                actions: {
-                  version: { add: 'value 为 major|minor|patch，版本号由路径给出', delete: '不能删当前版本与已发行版本', modify: { fields: { status: 'value 为 released|eos' } } },
-                  dependency: { modify: { fields: { version: 'value 为目标版本' } } },
+                example: 'component.bqc',
+                fields: {
+                  name: '单值',
+                  versions: '多值，整体替换 [{ version, status, commit? }]',
+                  'sub-components': '多值，整体替换 ["lib-x@1.2.0"]',
                 },
               },
               case: {
-                pathExample: 'case.bqc/escape',
-                actions: {
-                  add: 'spec、title、ref 必填，绑定到规格地址',
-                  delete: 'value 为删除理由',
-                  modify: { fields: { spec: 'value 为新规格地址', title: 'value 为新标题', ref: 'value 为新测试位置' } },
-                },
-                note: '用例状态不在事务里改，用 case_report 刷新',
+                example: 'case.escape',
+                fields: { title: '单值', ref: '单值', specs: '多值，规格地址数组', status: '只读，只能 case_report' },
+                note: '可绑定多个规格，跨组件会被拒绝',
               },
             },
           })
@@ -149,7 +143,20 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
   }
 
   const nodeGet = (args: Json): Json => {
-    const parsed = parseAddress(String(args.address ?? ''))
+    const raw = String(args.address ?? '')
+    if (raw.startsWith('case.')) {
+      const id = raw.slice(5)
+      const item = loadCases(root()).find(entry => entry.id === id)
+      if (!item) return errorText(`用例不存在：${id}`)
+      const effective = effectiveStatus(root(), item)
+      return text({
+        type: 'case', address: `case.${item.id}`, title: item.title,
+        fields: { title: item.title, ref: item.ref, specs: item.specs, status: effective.status },
+        links: { specs: item.specs.map(path => `spec.${path}`) },
+        stale: effective.stale,
+      })
+    }
+    const parsed = parseAddress(raw)
     const components = loadComponents(root())
     const component = components.find(item => item.id === parsed.componentId)
     if (!component) return errorText(`组件不存在：${parsed.componentId}`)
