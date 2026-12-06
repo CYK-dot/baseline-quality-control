@@ -205,7 +205,7 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
       return ok(request.id, {
         protocolVersion: requested,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'bqc', version: '0.0.10' },
+        serverInfo: { name: 'bqc', version: '0.2.2' },
       })
     }
     if (request.method === 'ping') return ok(request.id, {})

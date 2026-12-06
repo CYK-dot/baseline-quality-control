@@ -3,7 +3,7 @@
   "title": "把现有测试挂到规格",
   "component": "bqc",
   "baseVersion": "0.2.1",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/review.md"
   ],
