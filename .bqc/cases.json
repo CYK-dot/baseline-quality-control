@@ -142,7 +142,7 @@
       "specs": [
         "bqc/api/mcp-read"
       ],
-      "status": "none"
+      "status": "implemented"
     },
     {
       "id": "archive-suite",
@@ -152,7 +152,7 @@
         "bqc/issue/archive",
         "bqc/issue/decide"
       ],
-      "status": "none"
+      "status": "implemented"
     }
   ]
 }
