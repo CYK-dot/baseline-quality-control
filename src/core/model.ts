@@ -58,6 +58,7 @@ export type Transaction =
   | { id: string; type: 'spec.move'; specId: string; parent: string | null }
   | { id: string; type: 'version.add'; component: string; level: Level }
   | { id: string; type: 'version.update'; component: string; version: string; status: 'released' | 'eos' }
+  | { id: string; type: 'version.delete'; component: string; version: string }
   | { id: string; type: 'dependency.update'; component: string; dependency: string; version: string }
 
 /** 事务按前缀归域：spec.* 改规格树，version.* 与 dependency.* 改组件树。 */
@@ -222,6 +223,12 @@ export function validateTransactions(
       if (tx.status === 'released' && stateOf(component, tx.version) === 'released') {
         throw new Error(`${tx.version} 已经发行`)
       }
+    }
+    if (tx.type === 'version.delete') {
+      if (tx.component !== component.id) throw new Error(`版本删除事务组件不匹配：${tx.component}`)
+      if (!component.versions.includes(tx.version)) throw new Error(`版本不存在：${tx.version}`)
+      if (tx.version === component.currentVersion) throw new Error('不能删除当前版本')
+      if (stateOf(component, tx.version) === 'released') throw new Error(`已发行版本不能删除：${tx.version}`)
     }
     if (tx.type === 'dependency.update' && !component.dependencies.some(d => d.component === tx.dependency)) {
       throw new Error(`组件引用不存在：${tx.dependency}`)

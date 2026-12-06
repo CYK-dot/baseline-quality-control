@@ -1,0 +1,6 @@
+{
+  "id": "tx-009",
+  "type": "version.delete",
+  "component": "bqc",
+  "version": "0.0.6"
+}

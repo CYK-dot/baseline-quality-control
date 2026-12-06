@@ -5,11 +5,19 @@
   "baseVersion": "0.0.6",
   "status": "closing",
   "materials": [
-    "materials/why.md"
+    "materials/why.md",
+    "materials/cleanup.md"
   ],
   "transactions": [
     "tx/tx-001.json",
-    "tx/tx-002.json"
+    "tx/tx-002.json",
+    "tx/tx-003.json",
+    "tx/tx-004.json",
+    "tx/tx-005.json",
+    "tx/tx-006.json",
+    "tx/tx-007.json",
+    "tx/tx-008.json",
+    "tx/tx-009.json"
   ],
-  "closeSummary": "新增 ui.tx-compare 规格，给事务详情加全文对照能力，版本递增到下一 patch。"
+  "closeSummary": "新增全文对照与版本删除两条规格，删除 0.0.1 至 0.0.6 六个旧版本，版本递增一个 patch。"
 }

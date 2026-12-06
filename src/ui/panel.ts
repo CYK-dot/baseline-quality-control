@@ -374,6 +374,9 @@ ${actions}
       detail = `<p class="muted">${esc(component?.currentVersion ?? '')} → ${esc(level === 'major' ? 'major' : level === 'minor' ? 'minor' : 'patch')}</p>`
     } else if (tx.type === 'version.update') {
       summary = `版本 ${String(raw.version ?? '')} 状态改为 ${String(raw.status ?? '')}`
+    } else if (tx.type === 'version.delete') {
+      summary = `删除版本 ${String(raw.version ?? '')}`
+      detail = '<p class="muted">删除后该版本的规格快照一并移除。</p>'
     } else if (tx.type === 'dependency.update') {
       summary = `组件引用 ${String(raw.dependency ?? '')} 改为 ${String(raw.version ?? '')}`
     } else {

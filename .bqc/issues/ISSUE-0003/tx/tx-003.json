@@ -1,0 +1,8 @@
+{
+  "id": "tx-003",
+  "type": "spec.add",
+  "specId": "tx.version-delete",
+  "parent": "tx",
+  "target": "bqc/tx/version-delete",
+  "payload": "payloads/tx-version-delete.md"
+}

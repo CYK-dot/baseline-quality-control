@@ -1,5 +1,6 @@
 /** 议题生命周期：创建、提交评审、关闭请求、批准、打回。 */
 import { join } from 'node:path'
+import { rmSync } from 'node:fs'
 import type { Component, Issue, Level } from './model.ts'
 import { applySpecOps, bumpVersion, validateTransactions } from './model.ts'
 import { headCommit } from './git.ts'
@@ -93,6 +94,14 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
   component.currentVersion = version
   component.versions = [...new Set([...component.versions, version])].sort()
 
+  const removed: string[] = []
+  for (const tx of txs) {
+    if (tx.type !== 'version.delete') continue
+    component.versions = component.versions.filter(item => item !== tx.version)
+    component.versionStates = component.versionStates.filter(state => state.version !== tx.version)
+    removed.push(tx.version)
+  }
+
   const commit = txs.some(tx => tx.type === 'version.update' && tx.status === 'released')
     ? headCommit(root)
     : undefined
@@ -107,6 +116,9 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
 
   saveComponents(root, components)
   saveSpecs(root, component.id, version, nextSpecs)
+  for (const dropped of removed) {
+    rmSync(join(root, 'specs', component.id, `${dropped}.json`), { force: true })
+  }
 
   issue.status = 'resolved'
   archiveIssue(root, issue)
