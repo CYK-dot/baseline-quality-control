@@ -90,6 +90,7 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
     if (dep) dep.version = tx.version
   }
   component.currentVersion = version
+  component.status = 'development'
   component.versions = [...new Set([...component.versions, version])].sort()
   saveComponents(root, components)
   saveSpecs(root, component.id, version, nextSpecs)

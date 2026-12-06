@@ -51,14 +51,25 @@ export class ComponentTree extends RefreshableTree {
     if (!root) return []
     const components = loadComponents(root)
     if (!element) {
-      return components.map(c => new BqcNode(c.name, 'component', c.id, vscode.TreeItemCollapsibleState.Collapsed))
+      return components.map(c => {
+        const node = new BqcNode(c.name, 'component', c.id, vscode.TreeItemCollapsibleState.Collapsed)
+        node.description = `${c.currentVersion} · ${c.status === 'released' ? '已发行' : '开发中'}`
+        node.contextValue = 'bqc.component'
+        return node
+      })
     }
     if (element.kind !== 'component') return []
     const component = components.find(c => c.id === element.payload)
     if (!component) return []
     return component.versions.slice().reverse().map(v => {
       const node = new BqcNode(v, 'version', component.id)
-      node.description = v === component.currentVersion ? '当前版本' : undefined
+      const released = component.releases.find(release => release.version === v)
+      node.description = released
+        ? `已发行 · ${released.commit.slice(0, 7)}`
+        : v === component.currentVersion
+          ? '开发中'
+          : undefined
+      node.contextValue = 'bqc.version'
       return node
     })
   }

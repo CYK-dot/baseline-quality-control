@@ -1,7 +1,8 @@
 /** 扩展入口：注册三棵树、详情页、命令与 MCP 服务开关。 */
 import * as vscode from 'vscode'
 import { approveClose, rejectClose } from './core/issue.ts'
-import { bqcRoot, listIssues } from './core/store.ts'
+import { bqcRoot, listIssues, loadComponents } from './core/store.ts'
+import { releaseComponent } from './core/release.ts'
 import { dshStatus, installToDsh, listProfiles, resolveDshHome, uninstallFromDsh } from './dsh/adapt.ts'
 import { startMcp, type McpHandle } from './mcp/server.ts'
 import { ComponentTree, IssueTree, SpecTree } from './ui/views.ts'
@@ -131,6 +132,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const folder = vscode.Uri.joinPath(context.extensionUri, 'skills')
       await vscode.env.openExternal(folder)
     }),
+    vscode.commands.registerCommand('bqc.releaseComponent', async (node?: { payload?: string }) => {
+      const root = bqc()
+      if (!root) return
+      try {
+        const componentId = node?.payload ?? (await pickComponent(root))
+        if (!componentId) return
+        const component = loadComponents(root).find(c => c.id === componentId)
+        if (!component) throw new Error(`组件不存在：${componentId}`)
+        const confirm = await vscode.window.showWarningMessage(
+          `把 ${component.name} 的 ${component.currentVersion} 标记为已发行？将记录当前 git 提交。`,
+          { modal: true },
+          '标记发行',
+        )
+        if (confirm !== '标记发行') return
+        const result = releaseComponent(root, componentId)
+        refresh()
+        vscode.window.showInformationMessage(`${result.version} 已发行，对应提交 ${result.commit.slice(0, 7)}。`)
+      } catch (error) {
+        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
+      }
+    }),
     vscode.commands.registerCommand('bqc.installDsh', async () => {
       try {
         const home = resolveDshHome(vscode.workspace.getConfiguration('bqc').get<string>('dsh.home'))
@@ -215,6 +237,20 @@ function stateOf(node: { kind: string; payload: string }): DetailState {
   if (node.kind === 'spec') return { kind: 'spec', key: node.payload }
   if (node.kind === 'issue' || node.kind === 'tx') return { kind: 'issue', key: node.payload.split('|')[0]! }
   return { kind: 'component', key: node.payload }
+}
+
+async function pickComponent(root: string): Promise<string | undefined> {
+  const components = loadComponents(root)
+  if (components.length === 0) {
+    vscode.window.showInformationMessage('没有可发行的组件。')
+    return undefined
+  }
+  if (components.length === 1) return components[0]?.id
+  const picked = await vscode.window.showQuickPick(
+    components.map(component => ({ label: component.id, description: `${component.name} ${component.currentVersion}` })),
+    { title: '选择要发行版本的组件' },
+  )
+  return picked?.label
 }
 
 

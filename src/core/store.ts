@@ -23,7 +23,12 @@ export function readText(file: string): string {
 }
 
 export function loadComponents(root: string): Component[] {
-  return readJson<{ components: Component[] }>(join(root, 'components.json'), { components: [] }).components
+  const components = readJson<{ components: Component[] }>(join(root, 'components.json'), { components: [] }).components
+  return components.map(component => ({
+    ...component,
+    status: component.status ?? 'development',
+    releases: component.releases ?? [],
+  }))
 }
 
 export function saveComponents(root: string, components: Component[]): void {

@@ -7,11 +7,23 @@ export interface Dependency {
   version: string
 }
 
+/** 版本状态：开发中的版本可以被继续改动，已发行版本只读。 */
+export type VersionStatus = 'development' | 'released'
+
+export interface Release {
+  version: string
+  /** 发行时对应的 git 提交 */
+  commit: string
+  releasedAt: string
+}
+
 export interface Component {
   id: string
   name: string
   currentVersion: string
+  status: VersionStatus
   versions: string[]
+  releases: Release[]
   dependencies: Dependency[]
 }
 
