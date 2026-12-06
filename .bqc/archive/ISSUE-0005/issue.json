@@ -3,7 +3,7 @@
   "title": "地址机制重构：双索引与通用节点查询",
   "component": "bqc",
   "baseVersion": "0.0.9",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/refactor.md"
   ],

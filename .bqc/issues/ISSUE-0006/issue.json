@@ -1,0 +1,20 @@
+{
+  "id": "ISSUE-0006",
+  "title": "0.1.0 测试用例绑定（新格式）",
+  "component": "bqc",
+  "baseVersion": "0.0.10",
+  "status": "closing",
+  "materials": [
+    "materials/design.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json",
+    "tx/tx-004.json",
+    "tx/tx-005.json",
+    "tx/tx-006.json",
+    "tx/tx-007.json"
+  ],
+  "closeSummary": "按新地址格式新增六条用例绑定规格，版本按 minor 递增到 0.1.0。"
+}

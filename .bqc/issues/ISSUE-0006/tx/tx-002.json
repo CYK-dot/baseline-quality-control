@@ -1,0 +1,8 @@
+{
+  "id": "tx-002",
+  "tree": "spec",
+  "path": "bqc/case/bind",
+  "action": "add",
+  "value": "用例绑定规格",
+  "payload": "payloads/case-bind.md"
+}

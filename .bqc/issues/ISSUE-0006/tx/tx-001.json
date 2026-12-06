@@ -1,0 +1,8 @@
+{
+  "id": "tx-001",
+  "tree": "spec",
+  "path": "bqc/case",
+  "action": "add",
+  "value": "测试用例绑定",
+  "payload": "payloads/case.md"
+}

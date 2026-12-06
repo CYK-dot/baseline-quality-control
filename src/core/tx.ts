@@ -33,14 +33,15 @@ export function txLabel(tx: Tx): { label: string; detail: string } {
     if (dependency) return { label: `修改引用 ${dependency[1]}`, detail: `→ ${String(tx.value ?? '')}` }
     return { label: `${ACTIONS[tx.action]}组件`, detail: tx.field ?? '' }
   }
-  const shortPath = tx.path.replace(/^[^/]+\//, '')
+  const shortPath = tx.path.replace(/^(?:spec|component)\./, '').replace(/^[^/]+\//, '')
   return { label: `${ACTIONS[tx.action]} ${shortPath}`, detail: tx.field ?? '' }
 }
 
 /** 事务的可读名称：路径.字段.动作，例如 bqc/ui/release.body.modify。 */
 export function txName(tx: Tx): string {
   if (tx.type && !tx.action) return tx.type
-  return [tx.tree, tx.path, tx.field, tx.action].filter(Boolean).join('.')
+  const full = tx.path?.startsWith(`${tx.tree}.`) ? tx.path : `${tx.tree}.${tx.path}`
+  return [full, tx.field, tx.action].filter(Boolean).join('.')
 }
 
 function isLegacy(tx: Tx): boolean {
@@ -69,11 +70,12 @@ function repath(specs: Spec[], path: string): void {
 
 /** 提交时校验：未注册的事务、字段、目标与版本规则。 */
 export function validateTxs(txs: readonly Tx[], component: Component, specs: readonly Spec[] = []): void {
+  const list = txs.map(tx => ({ ...tx, path: (tx.path ?? '').replace(/^(?:spec|component)\./, '') }))
   const ids = new Set<string>()
   let versionAdds = 0
   let touchesSpec = false
 
-  for (const tx of txs) {
+  for (const tx of list) {
     if (ids.has(tx.id)) throw new Error(`事务 id 重复：${tx.id}`)
     ids.add(tx.id)
     if (isLegacy(tx)) throw new Error(`事务 ${tx.id} 是旧格式，请按 路径.字段.动作 重写`)
@@ -84,7 +86,7 @@ export function validateTxs(txs: readonly Tx[], component: Component, specs: rea
   const draft = structuredClone(component) as Component
   const specDraft: Spec[] = structuredClone(specs) as Spec[]
 
-  for (const tx of txs) {
+  for (const tx of list) {
     if (tx.tree === 'spec') {
       validateSpecTx(specDraft, tx)
       continue
@@ -189,13 +191,14 @@ export function applyTxs(
   txs: readonly Tx[],
   readPayload: (relativePath: string) => string,
 ): ApplyResult {
+  const list = txs.map(tx => ({ ...tx, path: (tx.path ?? '').replace(/^(?:spec|component)\./, '') }))
   const nextSpecs = structuredClone(specs) as Spec[]
   const next = structuredClone(component) as Component
   const removed: string[] = []
   let releases = false
   let version = component.currentVersion
 
-  for (const tx of txs) {
+  for (const tx of list) {
     if (tx.tree === 'spec') {
       if (tx.action === 'add') {
         const parent = parentPath(tx.path)!

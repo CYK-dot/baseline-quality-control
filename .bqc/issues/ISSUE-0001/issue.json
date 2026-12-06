@@ -3,7 +3,7 @@
   "title": "0.1.0 设计：测试用例绑定",
   "component": "bqc",
   "baseVersion": "0.0.6",
-  "status": "editing",
+  "status": "rejected",
   "materials": [
     "materials/design.md"
   ],
@@ -17,7 +17,7 @@
     "tx/tx-007.json"
   ],
   "rejection": {
-    "reason": "议题中无法查看事务明细",
-    "at": "2026-12-06T11:59:06.856Z"
+    "reason": "已撤回：旧事务格式作废，0.1.0 设计改由 ISSUE-0006 按新格式重新提交",
+    "at": "2026-12-06T13:36:03.743Z"
   }
 }
