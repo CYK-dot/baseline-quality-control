@@ -3,7 +3,7 @@
   "title": "术语修正：规格看护用例与待处理议题",
   "component": "bqc",
   "baseVersion": "1.0.2",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/review.md"
   ],
