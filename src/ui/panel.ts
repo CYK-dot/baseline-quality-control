@@ -418,8 +418,30 @@ ${actions}
       } else if (tx.field === 'parent') {
         detail = this.twoColumn(node?.parent ?? '根级', String(tx.value ?? '根级'), '')
       }
+    } else if (tx.tree === 'case') {
+      const existing = loadCases(root).find(item => item.path === tx.path)
+      const raw = tx as Record<string, unknown>
+      if (tx.action === 'add') {
+        detail = `<dl class="meta">
+          <dt>标题</dt><dd>${esc(String(raw.title ?? ''))}</dd>
+          <dt>绑定规格</dt><dd><code>${esc(String(raw.spec ?? ''))}</code></dd>
+          <dt>测试位置</dt><dd><code>${esc(String(raw.ref ?? ''))}</code></dd>
+        </dl>`
+      } else if (tx.action === 'delete') {
+        detail = `<dl class="meta">
+          <dt>标题</dt><dd>${esc(existing?.title ?? '')}</dd>
+          <dt>绑定规格</dt><dd><code>${esc(existing?.spec ?? '')}</code></dd>
+          <dt>删除理由</dt><dd>${esc(String(tx.value ?? ''))}</dd>
+        </dl>`
+      } else if (tx.field === 'title') {
+        detail = this.twoColumn(existing?.title ?? '', String(tx.value ?? ''), '')
+      } else if (tx.field === 'ref') {
+        detail = this.twoColumn(existing?.ref ?? '', String(tx.value ?? ''), '')
+      } else if (tx.field === 'spec') {
+        detail = this.twoColumn(existing?.spec ?? '', String(tx.value ?? ''), '')
+      }
     } else if (tx.action === 'add') {
-      detail = `<p class="muted">递增级别：${esc(String(tx.value ?? ''))}</p>`
+      detail = `<p class="muted">版本递增级别：${esc(String(tx.value ?? ''))}</p>`
     } else if (tx.action === 'delete') {
       detail = '<p class="muted">删除后该版本的规格快照一并移除。</p>'
     } else if (tx.field === 'status') {
