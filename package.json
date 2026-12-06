@@ -95,11 +95,6 @@
       ],
       "view/item/context": [
         {
-          "command": "bqc.openDetail",
-          "when": "view == bqc.components || view == bqc.specs || view == bqc.issues",
-          "group": "navigation@1"
-        },
-        {
           "command": "bqc.approveIssue",
           "when": "view == bqc.issues && viewItem == bqc.issue.closing",
           "group": "inline@1"

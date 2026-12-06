@@ -24,6 +24,8 @@ export class BqcNode extends vscode.TreeItem {
     collapsible = vscode.TreeItemCollapsibleState.None,
   ) {
     super(label, collapsible)
+    // 单击行即打开详情；展开与收起由左侧箭头负责。
+    this.command = { command: 'bqc.openDetail', title: '查看详情', arguments: [this] }
   }
 }
 

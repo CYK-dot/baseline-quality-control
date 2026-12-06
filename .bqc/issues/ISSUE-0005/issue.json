@@ -14,7 +14,8 @@
     "tx/tx-004.json",
     "tx/tx-005.json",
     "tx/tx-006.json",
-    "tx/tx-007.json"
+    "tx/tx-007.json",
+    "tx/tx-008.json"
   ],
-  "closeSummary": "地址支持斜杠与点号两种写法、新增 node_get 通用查询、同名约束与详情页地址展示，版本递增到 0.0.10。"
+  "closeSummary": "补充树节点单击打开详情的规格；地址双索引、node_get 与面板地址展示一并提交，版本递增到 0.0.10。"
 }
