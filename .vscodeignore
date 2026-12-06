@@ -1,0 +1,11 @@
+src/**
+test/**
+scripts/**
+docs/**
+node_modules/**
+.bqc/**
+.dsh/**
+*.vsix
+tsconfig.json
+package-lock.json
+.gitignore

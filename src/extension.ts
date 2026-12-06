@@ -1,0 +1,160 @@
+/** 扩展入口：注册三棵树、详情页、命令与 MCP 服务开关。 */
+import * as vscode from 'vscode'
+import { approveClose, rejectClose } from './core/issue.ts'
+import { bqcRoot, listIssues } from './core/store.ts'
+import { startMcp, type McpHandle } from './mcp/server.ts'
+import { ComponentTree, IssueTree, SpecTree, openDetail, registerDetailProvider } from './ui/views.ts'
+
+function workspaceRoot(): string | undefined {
+  return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
+}
+
+function bqc(): string | undefined {
+  const workspace = workspaceRoot()
+  return workspace ? bqcRoot(workspace) : undefined
+}
+
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  const componentTree = new ComponentTree(bqc)
+  const specTree = new SpecTree(bqc)
+  const issueTree = new IssueTree(bqc)
+  const refresh = (): void => {
+    componentTree.refresh()
+    specTree.refresh()
+    issueTree.refresh()
+    updateStatus()
+  }
+
+  context.subscriptions.push(
+    vscode.window.registerTreeDataProvider('bqc.components', componentTree),
+    vscode.window.registerTreeDataProvider('bqc.specs', specTree),
+    vscode.window.registerTreeDataProvider('bqc.issues', issueTree),
+  )
+  registerDetailProvider(context, bqc)
+
+  const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50)
+  status.command = 'bqc.toggleMcp'
+  context.subscriptions.push(status)
+
+  let mcp: McpHandle | undefined
+  let starting = false
+
+  const updateStatus = (): void => {
+    const closing = bqc() ? listIssues(bqc()!).filter(i => i.status === 'closing').length : 0
+    status.text = mcp ? `BQC MCP :${mcp.port}` : 'BQC MCP 关闭'
+    if (closing > 0) status.text += ` · 待关闭 ${closing}`
+    status.tooltip = mcp ? 'MCP 服务运行中，点击关闭' : '点击开启 MCP 服务'
+    status.show()
+  }
+
+  const stopMcp = async (): Promise<void> => {
+    if (!mcp) return
+    const handle = mcp
+    mcp = undefined
+    await handle.close().catch(() => undefined)
+    updateStatus()
+  }
+
+  const startMcpServer = async (): Promise<void> => {
+    if (mcp || starting) return
+    starting = true
+    try {
+      const port = vscode.workspace.getConfiguration('bqc').get<number>('mcp.port', 8721)
+      mcp = await startMcp(bqc, port)
+      vscode.window.showInformationMessage(`BQC MCP 已启动：http://127.0.0.1:${port}/mcp`)
+    } catch (error) {
+      vscode.window.showErrorMessage(`BQC MCP 启动失败：${error instanceof Error ? error.message : String(error)}`)
+    } finally {
+      starting = false
+      updateStatus()
+    }
+  }
+
+  const requireStatus = (id: string, status: 'closing'): void => {
+    const root = bqc()
+    if (!root) throw new Error('未打开工作区')
+    const issue = listIssues(root).find(i => i.id === id)
+    if (!issue) throw new Error(`议题不存在：${id}`)
+    if (issue.status !== status) throw new Error(`议题状态不是待关闭：${issue.status}`)
+  }
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('bqc.openDetail', async (node) => {
+      if (node) await openDetail(node)
+    }),
+    vscode.commands.registerCommand('bqc.refresh', refresh),
+    vscode.commands.registerCommand('bqc.approveIssue', async (node?: { payload?: string }) => {
+      const root = bqc()
+      const id = node?.payload ?? (await pickClosing(root))
+      if (!root || !id) return
+      try {
+        requireStatus(id, 'closing')
+        const confirm = await vscode.window.showWarningMessage(
+          `批准 ${id} 并执行议题中的事务？批准后规格与版本都会落地。`,
+          { modal: true },
+          '批准关闭',
+        )
+        if (confirm !== '批准关闭') return
+        const { version } = approveClose(root, id)
+        refresh()
+        vscode.window.showInformationMessage(`${id} 已关闭，版本推进到 ${version}。`)
+      } catch (error) {
+        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
+      }
+    }),
+    vscode.commands.registerCommand('bqc.rejectIssue', async (node?: { payload?: string }) => {
+      const root = bqc()
+      const id = node?.payload ?? (await pickClosing(root))
+      if (!root || !id) return
+      try {
+        requireStatus(id, 'closing')
+        const reason = await vscode.window.showInputBox({
+          title: `打回 ${id}`,
+          prompt: '说明需要修改什么，AI 会依此调整事务',
+          ignoreFocusOut: true,
+        })
+        if (!reason?.trim()) return
+        rejectClose(root, id, reason.trim())
+        refresh()
+        vscode.window.showInformationMessage(`${id} 已打回，状态回到评审中。`)
+      } catch (error) {
+        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
+      }
+    }),
+    vscode.commands.registerCommand('bqc.toggleMcp', async () => {
+      if (mcp) await stopMcp()
+      else await startMcpServer()
+    }),
+    vscode.commands.registerCommand('bqc.showSkills', async () => {
+      const folder = vscode.Uri.joinPath(context.extensionUri, 'skills')
+      await vscode.env.openExternal(folder)
+    }),
+  )
+
+  const watcher = vscode.workspace.createFileSystemWatcher('**/.bqc/**')
+  watcher.onDidCreate(refresh)
+  watcher.onDidChange(refresh)
+  watcher.onDidDelete(refresh)
+  context.subscriptions.push(watcher)
+
+  updateStatus()
+  void startMcpServer()
+}
+
+async function pickClosing(root: string | undefined): Promise<string | undefined> {
+  if (!root) return undefined
+  const closing = listIssues(root).filter(i => i.status === 'closing')
+  if (closing.length === 0) {
+    vscode.window.showInformationMessage('当前没有待关闭的议题。')
+    return undefined
+  }
+  if (closing.length === 1) return closing[0]?.id
+  return vscode.window.showQuickPick(
+    closing.map(i => ({ label: i.id, description: i.title })),
+    { title: '选择要处理的议题' },
+  ).then(picked => picked?.label)
+}
+
+export async function deactivate(): Promise<void> {
+  return
+}
