@@ -1,0 +1,15 @@
+{
+  "id": "ISSUE-0003",
+  "title": "事务全文对照：左改动前、右改动后",
+  "component": "bqc",
+  "baseVersion": "0.0.6",
+  "status": "closing",
+  "materials": [
+    "materials/why.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json"
+  ],
+  "closeSummary": "新增 ui.tx-compare 规格，给事务详情加全文对照能力，版本递增到下一 patch。"
+}

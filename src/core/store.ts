@@ -87,11 +87,14 @@ export function saveIssue(root: string, issue: Issue): void {
 }
 
 export function nextIssueId(root: string): string {
-  const used = new Set(listIssues(root).map(i => i.id))
-  for (let n = 1; ; n++) {
-    const id = `ISSUE-${String(n).padStart(4, '0')}`
-    if (!used.has(id)) return id
+  const dir = join(root, 'issues')
+  const names = existsSync(dir) ? readdirSync(dir) : []
+  let max = 0
+  for (const name of names) {
+    const match = /^ISSUE-(\d+)$/.exec(name)
+    if (match) max = Math.max(max, Number(match[1]))
   }
+  return `ISSUE-${String(max + 1).padStart(4, '0')}`
 }
 
 export function createIssueDir(root: string, id: string): void {

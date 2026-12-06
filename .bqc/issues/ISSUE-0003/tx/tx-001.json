@@ -1,0 +1,8 @@
+{
+  "id": "tx-001",
+  "type": "spec.add",
+  "specId": "ui.tx-compare",
+  "parent": "ui",
+  "target": "bqc/ui/tx-compare",
+  "payload": "payloads/ui-tx-compare.md"
+}
