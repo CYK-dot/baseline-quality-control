@@ -63,10 +63,20 @@ function page(title: string, body: string): string {
  .diff .add{color:var(--vscode-gitDecoration-addedResourceForeground)}
  .diff .del{color:var(--vscode-gitDecoration-deletedResourceForeground);opacity:.9}
  .diff .ctx{color:var(--vscode-descriptionForeground)}
+ .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+ .compare:has(> div:only-child){grid-template-columns:1fr}
+ .col-title{font-size:11px;color:var(--vscode-descriptionForeground);margin-bottom:4px}
+ .compare pre.payload{max-height:420px}
 </style></head><body><h1>${esc(title)}</h1>${body}
 <script>
 const vscode = acquireVsCodeApi()
 document.addEventListener('click', event => {
+  const toggle = event.target.closest('[data-compare]')
+  if (toggle) {
+    const box = document.getElementById('cmp-' + toggle.dataset.compare)
+    if (box) box.hidden = !box.hidden
+    return
+  }
   const el = event.target.closest('[data-action]')
   if (!el) return
   const action = el.dataset.action
@@ -355,11 +365,14 @@ ${actions}
     if (tx.type === 'spec.add') {
       const target = String(raw.target ?? '')
       summary = `新增规格 ${target}`
-      detail = `<pre class="payload">${esc(payloadOf(String(raw.payload ?? '')))}</pre>`
+      const body = payloadOf(String(raw.payload ?? ''))
+      detail = `<pre class="payload">${esc(body)}</pre>${this.compareHtml(tx.id, '', body)}`
     } else if (tx.type === 'spec.modify') {
       const spec = specs.find(item => item.id === raw.specId)
+      const before = spec?.body ?? ''
+      const after = payloadOf(String(raw.payload ?? ''))
       summary = `修改规格 ${spec?.path ?? String(raw.specId ?? '')}`
-      detail = this.diffHtml(spec?.body ?? '', payloadOf(String(raw.payload ?? '')))
+      detail = `${this.diffHtml(before, after)}${this.compareHtml(tx.id, before, after)}`
     } else if (tx.type === 'spec.delete') {
       const spec = specs.find(item => item.id === raw.specId)
       const children = specs.filter(item => item.parent === raw.specId)
@@ -389,6 +402,14 @@ ${actions}
 
     return `<li class="tx"><div class="tx-head"><code>${esc(tx.id)}</code> <strong>${esc(summary)}</strong></div>
       <div class="tx-body">${detail}</div></li>`
+  }
+
+  private compareHtml(id: string, before: string, after: string): string {
+    const left = before ? `<div><div class="col-title">改动前</div><pre class="payload">${esc(before)}</pre></div>` : ''
+    const right = after ? `<div><div class="col-title">改动后</div><pre class="payload">${esc(after)}</pre></div>` : ''
+    if (!left && !right) return ''
+    return `<button class="secondary" data-compare="${esc(id)}">对照全文</button>
+      <div class="compare" id="cmp-${esc(id)}" hidden>${left}${right}</div>`
   }
 
   private diffHtml(before: string, after: string): string {
