@@ -1,0 +1,328 @@
+{
+  "specs": [
+    {
+      "parent": null,
+      "path": "bqc",
+      "title": "Baseline QC",
+      "body": "承诺以可验证的规格树固定对外承诺；任何规格变更都必须表达为议题中的节点事务，由人在批准时统一执行。"
+    },
+    {
+      "parent": "bqc",
+      "path": "bqc/ui",
+      "title": "只读界面",
+      "body": "承诺界面只呈现数据，不提供内容编辑；所有写入都经过事务与批准。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/component-tree",
+      "title": "组件树只显示活跃版本",
+      "body": "承诺组件树只列出当前活跃版本，右键菜单可切换活跃版本，切换后规格树随之刷新。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/spec-tree",
+      "title": "规格树与用例跟踪标记",
+      "body": "承诺规格树按活跃版本渲染层级；有绑定用例的规格显示绿色实心圆，无绑定显示黄色空心圆。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/case-list",
+      "title": "测试用例列表",
+      "body": "承诺用例以平铺列表展示，不进入树；绑定多个规格的用例标注多规格。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/issue-tree",
+      "title": "议题树",
+      "body": "承诺议题树只列活动议题，已解决与已撤回的议题移入归档，不再出现。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/detail-panel",
+      "title": "详情面板",
+      "body": "承诺所有详情以 webview 渲染，支持跳转与版本切换，样式使用主题 token。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/component-detail",
+      "title": "组件详情",
+      "body": "承诺展示地址、版本列表与状态、子组件、规格树与相关议题。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/spec-detail",
+      "title": "规格详情",
+      "body": "承诺展示地址、父规格、子规格、承诺正文，以及绑定到该规格的用例和相关议题。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/case-detail",
+      "title": "用例详情",
+      "body": "承诺展示用例地址、测试位置、验证提交、有效状态与绑定规格，可跳回规格。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/issue-detail",
+      "title": "议题详情",
+      "body": "承诺逐条展示事务，每个被改字段一行，左右两栏为改动前与改动后。"
+    },
+    {
+      "parent": "bqc/ui",
+      "path": "bqc/ui/issue-review",
+      "title": "关闭审批入口",
+      "body": "承诺仅在议题为 closing 时提供批准与打回，批准执行事务并归档，打回退回修改中。"
+    },
+    {
+      "parent": "bqc",
+      "path": "bqc/tx",
+      "title": "事务",
+      "body": "承诺事务是变更的唯一执行单位，批准时整体生效，任一事务失败则整个议题不落地。"
+    },
+    {
+      "parent": "bqc/tx",
+      "path": "bqc/tx/node",
+      "title": "节点地址",
+      "body": "承诺地址形如 spec.<路径>、component.<组件 id>、case.<用例 id>；用例平铺，不带层级。"
+    },
+    {
+      "parent": "bqc/tx",
+      "path": "bqc/tx/action",
+      "title": "两种动作",
+      "body": "承诺动作只有 modify 与 delete；modify 可一次修改 1 个或多个字段，单值字段替换、多值字段整体替换。"
+    },
+    {
+      "parent": "bqc/tx",
+      "path": "bqc/tx/create-node",
+      "title": "新增节点",
+      "body": "承诺新增规格节点由两条事务完成：父节点 children 追加路径，然后对新节点 modify 至少写入 title。"
+    },
+    {
+      "parent": "bqc/tx",
+      "path": "bqc/tx/delete-node",
+      "title": "删除节点",
+      "body": "承诺删除规格前必须先删除其子节点；组件不可删除；删除用例无需理由字段，理由写在议题材料里。"
+    },
+    {
+      "parent": "bqc/tx",
+      "path": "bqc/tx/validate",
+      "title": "两段校验",
+      "body": "承诺执行前校验地址、节点存在性、字段注册与单值多值形状；执行后校验必填、树一致性、版本合法唯一、用例规格存在且不跨组件。"
+    },
+    {
+      "parent": "bqc/tx",
+      "path": "bqc/tx/case-status",
+      "title": "用例状态只读",
+      "body": "承诺事务不能写用例 status 字段，只能通过 case_report 刷新。"
+    },
+    {
+      "parent": "bqc",
+      "path": "bqc/store",
+      "title": "存储",
+      "body": "承诺全部数据保存在工作区 .bqc 下，以 JSON 与 Markdown 承载。"
+    },
+    {
+      "parent": "bqc/store",
+      "path": "bqc/store/specs",
+      "title": "规格快照",
+      "body": "承诺每个版本一份规格快照 specs/<组件>/<版本>.json，加载时把 parent 末段名归一化为路径。"
+    },
+    {
+      "parent": "bqc/store",
+      "path": "bqc/store/cases",
+      "title": "用例文件",
+      "body": "承诺用例保存在 .bqc/cases.json，id 全局唯一。"
+    },
+    {
+      "parent": "bqc/store",
+      "path": "bqc/store/state",
+      "title": "工作区状态",
+      "body": "承诺活跃版本记录在 .bqc/state.json，与规格数据分离，失效时回退当前版本。"
+    },
+    {
+      "parent": "bqc/store",
+      "path": "bqc/store/templates",
+      "title": "模板覆盖",
+      "body": "承诺可用 .bqc/templates/*.md 覆盖内置评审模板，首行为 match。"
+    },
+    {
+      "parent": "bqc",
+      "path": "bqc/review",
+      "title": "评审材料",
+      "body": "承诺议题材料由插件按事务自动生成，AI 负责逐条填写。"
+    },
+    {
+      "parent": "bqc/review",
+      "path": "bqc/review/template",
+      "title": "模板匹配",
+      "body": "承诺模板按节点类型与动作匹配，即 <nodeType>.<action>，缺省回退 default。"
+    },
+    {
+      "parent": "bqc/review",
+      "path": "bqc/review/material",
+      "title": "材料生成",
+      "body": "承诺创建议题时按事务顺序生成 review.md，每节标题为节点地址加动作。"
+    },
+    {
+      "parent": "bqc",
+      "path": "bqc/issue",
+      "title": "议题",
+      "body": "承诺议题是规格争议的唯一载体，承载材料与事务。"
+    },
+    {
+      "parent": "bqc/issue",
+      "path": "bqc/issue/open",
+      "title": "创建议题",
+      "body": "承诺创建议题时必须声明全部事务，插件写出事务文件并生成评审材料。"
+    },
+    {
+      "parent": "bqc/issue",
+      "path": "bqc/issue/submit",
+      "title": "提交评审",
+      "body": "承诺提交后状态为 pending，仍可继续修改材料与事务。"
+    },
+    {
+      "parent": "bqc/issue",
+      "path": "bqc/issue/close-request",
+      "title": "关闭请求",
+      "body": "承诺提交关闭请求时校验全部事务，通过后状态为 closing 并冻结事务。"
+    },
+    {
+      "parent": "bqc/issue",
+      "path": "bqc/issue/decide",
+      "title": "批准与打回",
+      "body": "承诺批准由人在 VS Code 执行，执行事务并归档；打回退回 editing 并记录原因。"
+    },
+    {
+      "parent": "bqc/issue",
+      "path": "bqc/issue/withdraw",
+      "title": "撤回",
+      "body": "承诺撤回是终态，置为 rejected 后立即归档，已结束议题不可再撤回。"
+    },
+    {
+      "parent": "bqc/issue",
+      "path": "bqc/issue/archive",
+      "title": "归档",
+      "body": "承诺已解决与已撤回议题移入 archive，仍可按 id 读取，不删除。"
+    },
+    {
+      "parent": "bqc",
+      "path": "bqc/gate",
+      "title": "质量门",
+      "body": "承诺用确定性规则与证据状态判断是否可发布，不用单一评分。"
+    },
+    {
+      "parent": "bqc/gate",
+      "path": "bqc/gate/approval",
+      "title": "人工审批",
+      "body": "承诺批准与打回只能由人在 VS Code 中执行，AI 无审批权限。"
+    },
+    {
+      "parent": "bqc/gate",
+      "path": "bqc/gate/case-stale",
+      "title": "用例过期",
+      "body": "承诺通过或失败状态绑定提交，当前 HEAD 与记录提交不一致即视为过期，回退为已实现。"
+    },
+    {
+      "parent": "bqc",
+      "path": "bqc/api",
+      "title": "0 层接口",
+      "body": "承诺对外只暴露 MCP 工具与 VS Code 命令。"
+    },
+    {
+      "parent": "bqc/api",
+      "path": "bqc/api/mcp-read",
+      "title": "只读查询",
+      "body": "承诺提供 component_list、component_get、spec_list、spec_get、issue_list、issue_get，返回带前缀的地址。"
+    },
+    {
+      "parent": "bqc/api",
+      "path": "bqc/api/mcp-node",
+      "title": "节点查询",
+      "body": "承诺 node_get 支持 spec、component、case 三种地址，返回字段、子节点与链接。"
+    },
+    {
+      "parent": "bqc/api",
+      "path": "bqc/api/mcp-case",
+      "title": "用例接口",
+      "body": "承诺提供 case_list、case_get 只读工具与 case_report 状态写入工具。"
+    },
+    {
+      "parent": "bqc/api",
+      "path": "bqc/api/mcp-issue",
+      "title": "议题接口",
+      "body": "承诺提供 issue_open、issue_submit、issue_close_request，不提供批准或打回。"
+    },
+    {
+      "parent": "bqc/api",
+      "path": "bqc/api/mcp-catalog",
+      "title": "事务目录",
+      "body": "承诺 tx_catalog 返回三种节点的字段表与两种动作的语义。"
+    },
+    {
+      "parent": "bqc/api",
+      "path": "bqc/api/command",
+      "title": "VS Code 命令",
+      "body": "承诺提供批准关闭、打回、刷新、查看详情、MCP 开关、查看技能目录、DSH 安装与卸载。"
+    },
+    {
+      "parent": "bqc",
+      "path": "bqc/skill",
+      "title": "技能",
+      "body": "承诺随扩展分发 bqc-basis、bqc-design、bqc-develop、bqc-test。"
+    },
+    {
+      "parent": "bqc/skill",
+      "path": "bqc/skill/basis",
+      "title": "理念与查询",
+      "body": "承诺说明规格、议题与事务理念，并给出通过 MCP 查询的方式。"
+    },
+    {
+      "parent": "bqc/skill",
+      "path": "bqc/skill/work",
+      "title": "工作流程",
+      "body": "承诺指导 AI 在设计、开发、测试中依规工作，偏离时发起议题。"
+    },
+    {
+      "parent": "bqc/skill",
+      "path": "bqc/skill/dsh",
+      "title": "DSH 适配",
+      "body": "承诺提供把技能与 MCP 配置安装到 DSH 的命令，可完整卸载。"
+    },
+    {
+      "parent": "bqc",
+      "path": "bqc/nfr",
+      "title": "非功能",
+      "body": "承诺性能、兼容与本地性达到可验证指标。"
+    },
+    {
+      "parent": "bqc/nfr",
+      "path": "bqc/nfr/performance",
+      "title": "渲染性能",
+      "body": "承诺千条规格内规格树展开与刷新在 200ms 内完成。"
+    },
+    {
+      "parent": "bqc/nfr",
+      "path": "bqc/nfr/compat",
+      "title": "格式兼容",
+      "body": "承诺新增节点字段不破坏既有议题的读取；旧快照加载时归一化。"
+    },
+    {
+      "parent": "bqc/nfr",
+      "path": "bqc/nfr/local",
+      "title": "数据本地性",
+      "body": "承诺全部数据留在工作区，不上传任何远端。"
+    },
+    {
+      "parent": "bqc/tx",
+      "path": "bqc/tx/version-current",
+      "title": "当前版本取最高 SemVer",
+      "body": "承诺组件的当前版本始终是版本列表里最高的 SemVer，不另行存储可漂移的字段。"
+    },
+    {
+      "parent": "bqc/gate",
+      "path": "bqc/gate/release-commit",
+      "title": "发行记录绑定提交",
+      "body": "承诺批准事务时，若版本列表中新出现 released 状态且缺少提交，插件自动写入当前 HEAD 作为发行提交。"
+    }
+  ]
+}

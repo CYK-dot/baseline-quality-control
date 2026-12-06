@@ -3,7 +3,7 @@
   "title": "恢复 MCP 与归档看护用例",
   "component": "bqc",
   "baseVersion": "1.0.1",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/review.md"
   ],

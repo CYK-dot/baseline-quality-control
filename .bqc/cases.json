@@ -134,6 +134,25 @@
         "bqc/store/state"
       ],
       "status": "implemented"
+    },
+    {
+      "id": "mcp-suite",
+      "title": "MCP 协议与工具边界",
+      "ref": "tests/mcp.test.ts",
+      "specs": [
+        "bqc/api/mcp-read"
+      ],
+      "status": "none"
+    },
+    {
+      "id": "archive-suite",
+      "title": "批准、打回与归档",
+      "ref": "tests/archive.test.ts",
+      "specs": [
+        "bqc/issue/archive",
+        "bqc/issue/decide"
+      ],
+      "status": "none"
     }
   ]
 }

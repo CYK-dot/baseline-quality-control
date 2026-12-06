@@ -1,4 +1,4 @@
-/** 测试用例：平铺的黑盒契约，可绑定多个规格。 */
+/** 规格看护用例：平铺的黑盒契约，可绑定多个规格，不承担白盒测试。 */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { headCommit } from './git.ts'
