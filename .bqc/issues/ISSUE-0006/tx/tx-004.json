@@ -1,0 +1,9 @@
+{
+  "action": "modify",
+  "fields": {
+    "body": "承诺提供 case_list 只读列表与 case_report 状态写入；单个用例读取走 node_get，不再单独提供 case_get。",
+    "title": "用例接口"
+  },
+  "id": "tx-004",
+  "node": "spec.bqc/api/mcp-case"
+}

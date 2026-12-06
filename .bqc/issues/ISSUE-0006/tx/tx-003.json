@@ -1,0 +1,9 @@
+{
+  "action": "modify",
+  "fields": {
+    "body": "承诺 node_get 是唯一的单节点读取入口，支持 spec、component、case 三种地址，返回字段、子节点与链接。",
+    "title": "节点查询"
+  },
+  "id": "tx-003",
+  "node": "spec.bqc/api/mcp-node"
+}

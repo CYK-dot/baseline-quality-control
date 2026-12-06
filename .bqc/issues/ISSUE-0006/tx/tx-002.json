@@ -1,0 +1,9 @@
+{
+  "action": "modify",
+  "fields": {
+    "body": "承诺只读接口分层：集合查询用 component_list、spec_list、case_list、issue_list；单个节点读取统一用 node_get，支持 spec、component、case 三种地址，不再提供 component_get、spec_get、case_get。",
+    "title": "只读查询"
+  },
+  "id": "tx-002",
+  "node": "spec.bqc/api/mcp-read"
+}
