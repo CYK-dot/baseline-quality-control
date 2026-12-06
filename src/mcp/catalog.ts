@@ -41,32 +41,12 @@ export function createIssueCatalog(): ToolSpec[] {
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     },
     {
-      name: 'component_get',
-      description: '读取组件详情，默认返回当前版本的规格',
-      inputSchema: {
-        type: 'object',
-        properties: { component: s('组件 id'), version: opt('版本号，缺省为当前版本') },
-        required: ['component'],
-        additionalProperties: false,
-      },
-    },
-    {
       name: 'spec_list',
       description: '列出某组件某版本的规格树',
       inputSchema: {
         type: 'object',
         properties: { component: s('组件 id'), version: s('版本号') },
         required: ['component', 'version'],
-        additionalProperties: false,
-      },
-    },
-    {
-      name: 'spec_get',
-      description: '读取单个规格，可用规格 id 或路径定位',
-      inputSchema: {
-        type: 'object',
-        properties: { component: s('组件 id'), version: s('版本号'), spec: s('规格 id 或路径') },
-        required: ['component', 'version', 'spec'],
         additionalProperties: false,
       },
     },
@@ -95,16 +75,6 @@ export function createIssueCatalog(): ToolSpec[] {
       inputSchema: {
         type: 'object',
         properties: { spec: opt('规格地址') },
-        additionalProperties: false,
-      },
-    },
-    {
-      name: 'case_get',
-      description: '读取单个用例',
-      inputSchema: {
-        type: 'object',
-        properties: { caseId: s('用例 id') },
-        required: ['caseId'],
         additionalProperties: false,
       },
     },

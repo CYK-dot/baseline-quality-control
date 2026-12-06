@@ -23,11 +23,9 @@ BQC（Baseline QC）是规格基线与裁决工具，目标只有一句：**AI �
 
 - `root_info`：参数 `root`；返回该路径下的组件与版本，可先用来确认路径是否正确。
 - `component_list`：列出该根组件路径下的全部组件及版本。
-- `component_get`：参数 `root`、`component`，可选 `version`。
 - `spec_list`：参数 `root`、`component`、`version`；列出该版本规格树。
-- `spec_get`：参数 `root`、`component`、`version`、`spec`。
-- `node_get`：参数 `root`、`address`（`spec.bqc/x`、`component.bqc`、`case.escape`）。
-- `case_list` / `case_get` / `case_report`：参数 `root`；用例可绑定多个规格，绑定多于一个会标记多规格。
+- `node_get`：唯一的单节点读取入口，参数 `root`、`address`（`spec.bqc/x`、`component.bqc`、`case.escape`）；没有 component_get、spec_get、case_get。
+- `case_list` / `case_report`：参数 `root`；用例可绑定多个规格，绑定多于一个会标记多规格。
 - `issue_list` / `issue_get`：参数 `root`。
 - `issue_open`：参数 `root`、`title`、`component`、`transactions`；**必须声明全部事务**，插件据此生成评审材料。
 - `issue_submit` / `issue_close_request`：参数 `root`、`issueId`。

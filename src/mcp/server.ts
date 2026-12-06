@@ -72,12 +72,6 @@ export async function startMcp(port: number): Promise<McpHandle> {
         }
         case 'component_list':
           return text(loadComponents(root()).map(withAddresses))
-        case 'component_get': {
-          const component = loadComponents(root()).find(c => c.id === args.component)
-          if (!component) return errorText(`组件不存在：${String(args.component)}`)
-          const version = typeof args.version === 'string' ? args.version : component.currentVersion
-          return text({ ...withAddresses(component), version, specs: loadSpecs(root(), component.id, version) })
-        }
         case 'node_get':
           return nodeGet(args, root)
         case 'tx_catalog':
@@ -113,12 +107,6 @@ export async function startMcp(port: number): Promise<McpHandle> {
             .filter(item => !spec || item.specs.includes(spec))
             .map(item => ({ ...item, address: `case.${item.id}`, ...effectiveStatus(root0, item) })))
         }
-        case 'case_get': {
-          const wanted = String(args.caseId ?? '').replace(/^case\./, '')
-          const item = loadCases(root()).find(entry => entry.id === wanted)
-          if (!item) return errorText(`用例不存在：${String(args.caseId)}`)
-          return text({ ...item, address: `case.${item.id}`, ...effectiveStatus(root(), item) })
-        }
         case 'case_report': {
           const wanted = String(args.caseId ?? '').replace(/^case\./, '')
           const item = reportCase(root(), wanted, String(args.status ?? ''), typeof args.commit === 'string' ? args.commit : undefined)
@@ -126,12 +114,6 @@ export async function startMcp(port: number): Promise<McpHandle> {
         }
         case 'spec_list':
           return text(loadSpecs(root(), String(args.component), String(args.version)))
-        case 'spec_get': {
-          const specs = loadSpecs(root(), String(args.component), String(args.version))
-          const wanted = String(args.spec ?? '').replace(/^spec\./, '')
-          const found = specs.find(s => s.path === wanted)
-          return found ? text(found) : errorText(`规格不存在：${String(args.spec)}`)
-        }
         case 'issue_list': {
           const issues = listIssues(root()).map(summary)
           return text(args.status ? issues.filter(i => i.status === args.status) : issues)
@@ -153,7 +135,7 @@ export async function startMcp(port: number): Promise<McpHandle> {
         case 'issue_close_request':
           return text(requestClose(root(), String(args.issueId), String(args.summary)))
         default:
-          return errorText(`未知工具：${name}`)
+          return errorText(`未知工具：${name}。单节点请用 node_get，集合请用 *_list`)
       }
     } catch (error) {
       return errorText(error)
@@ -213,7 +195,7 @@ export async function startMcp(port: number): Promise<McpHandle> {
       return ok(request.id, {
         protocolVersion: requested,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'bqc', version: '1.3.0' },
+        serverInfo: { name: 'bqc', version: '1.4.0' },
       })
     }
     if (request.method === 'ping') return ok(request.id, {})

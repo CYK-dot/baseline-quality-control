@@ -9,7 +9,7 @@ description: 当 AI 在 BQC 项目中编码实现功能或修复缺陷时使用�
 
 ## 基本原则
 
-- 动手前先查 `root_info`、`component_list`、`spec_list`、`spec_get`，确认组件当前版本与相关规格树。**所有 MCP 调用都要传 `root`（含 .bqc 的目录）。**
+- 动手前先查 `root_info`、`component_list`、`spec_list`，再用 `node_get` 读单条规格，确认组件当前版本与相关规格树。**所有 MCP 调用都要传 `root`（含 .bqc 的目录）。**
 - 实现必须满足规格的前提、结果与失败方式；规格没写的对外行为不要擅自增加。
 - 发现规格与实现冲突、或规格之间无法同时满足，先停下，不要用代码"绕过"。
 - 不得硬编码修改 `.bqc/components.json`、`.bqc/specs/**` 与已关闭议题；这些只能由插件在议题批准后写入。

@@ -3,7 +3,7 @@
   "title": "统一单节点读取入口到 node_get",
   "component": "bqc",
   "baseVersion": "1.3.0",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/review.md"
   ],
