@@ -5,6 +5,7 @@ import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
 import { dotAlias, qualified } from '../core/address.ts'
 import { activeVersionOf } from '../core/state.ts'
+import { effectiveStatus, loadCases } from '../core/cases.ts'
 import { txLabel, txName, type Tx } from '../core/tx.ts'
 import { approveClose, rejectClose } from '../core/issue.ts'
 import { listArchivedIssues, listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions, readText, issueDir } from '../core/store.ts'
@@ -13,9 +14,12 @@ import { existsSync } from 'node:fs'
 export type DetailState =
   | { kind: 'component'; key: string; version?: string }
   | { kind: 'spec'; key: string; version?: string }
+  | { kind: 'case'; key: string; version?: string }
   | { kind: 'issue'; key: string }
 
 const VERSION_LABELS = { development: '开发中', released: '已发行', eos: 'EOS' } as const
+
+const CASE_LABELS = { none: '未实现', implemented: '已实现', passing: '通过', failing: '失败' } as const
 
 const LABELS: Record<Issue['status'], string> = {
   editing: '修改中',
@@ -125,6 +129,7 @@ export class DetailPanels {
   private title(state: DetailState): string {
     if (state.kind === 'component') return `组件 ${state.key}`
     if (state.kind === 'issue') return `议题 ${state.key}`
+    if (state.kind === 'case') return `用例 ${state.key}`
     return `规格 ${state.key.split('|')[1] ?? state.key}`
   }
 
@@ -191,6 +196,7 @@ export class DetailPanels {
   private html(root: string, state: DetailState): string {
     if (state.kind === 'component') return this.componentHtml(root, state.key, state.version)
     if (state.kind === 'spec') return this.specHtml(root, state.key, state.version)
+    if (state.kind === 'case') return this.caseHtml(root, state.key)
     return this.issueHtml(root, state.key)
   }
 
@@ -267,6 +273,7 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
     const parent = specs.find(s => s.path === spec.parent)
     const children = specs.filter(s => s.parent === spec.path)
     const related = this.issuesForSpec(root, spec.path)
+    const bound = loadCases(root).filter(item => item.spec === spec.path)
 
     const parentHtml = parent
       ? `<a data-action="spec" data-key="${esc(`${component.id}|${parent.path}`)}">${esc(parent.path)}</a>`
@@ -279,6 +286,16 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
       : related.map(i => `<li><a data-action="issue" data-key="${esc(i.id)}">${esc(i.title)}</a>
           <span class="badge">${LABELS[i.status]}</span></li>`).join('')
 
+    const caseHtml = bound.length === 0
+      ? '<li class="muted">暂无绑定用例</li>'
+      : bound.map(item => {
+        const effective = effectiveStatus(root, item)
+        const badge = effective.stale ? '已过期' : CASE_LABELS[effective.status]
+        return `<li><a data-action="case" data-key="${esc(item.path)}">${esc(item.title)}</a>
+          <span class="badge">${badge}</span>
+          <span class="muted">　${esc(item.ref)}</span></li>`
+      }).join('')
+
     return page(spec.title, `
 
 ${this.versionPicker(root, component.id, component.currentVersion, version)}
@@ -290,7 +307,27 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
   <dt>子规格</dt><dd>${childrenHtml}</dd>
 </dl>
 <h2>承诺</h2><p class="body">${esc(spec.body)}</p>
+<h2>绑定用例</h2><ul>${caseHtml}</ul>
 <h2>相关议题</h2><ul>${relatedHtml}</ul>`)
+  }
+
+  private caseHtml(root: string, casePath: string): string {
+    const item = loadCases(root).find(entry => entry.path === casePath)
+    if (!item) return page('用例不存在', '<p class="body">未找到该用例。</p>')
+    const componentId = casePath.split('/')[0] ?? ''
+    const effective = effectiveStatus(root, item)
+    const status = effective.stale ? '已过期（需重新验证）' : CASE_LABELS[effective.status]
+    const specLink = `<a data-action="spec" data-key="${esc(`${componentId}|${item.spec}`)}">${esc(qualified('spec', item.spec))}</a>`
+
+    return page(item.title, `
+<div class="sub">${esc(status)}</div>
+<dl class="meta">
+  <dt>地址</dt><dd><code>${esc(qualified('case', item.path))}</code></dd>
+  <dt>绑定规格</dt><dd>${specLink}</dd>
+  <dt>测试位置</dt><dd><code>${esc(item.ref)}</code></dd>
+  <dt>验证提交</dt><dd>${item.commit ? `<code>${esc(item.commit.slice(0, 7))}</code>` : '<span class="muted">未验证</span>'}</dd>
+  <dt>验证时间</dt><dd>${item.verifiedAt ? esc(item.verifiedAt.slice(0, 10)) : '<span class="muted">无</span>'}</dd>
+</dl>`)
   }
 
   private issuesForSpec(root: string, specPath: string): Issue[] {

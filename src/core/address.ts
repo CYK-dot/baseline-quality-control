@@ -59,7 +59,7 @@ export function parseAddress(input: string): Address {
 }
 
 /** 带树前缀的完整地址，例如 spec.bqc/ui/release。 */
-export function qualified(tree: 'spec' | 'component', address: string): string {
+export function qualified(tree: 'spec' | 'component' | 'case', address: string): string {
   return `${tree}.${address}`
 }
 
