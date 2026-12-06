@@ -66,20 +66,29 @@ export function archiveDir(root: string, id: string): string {
   return join(root, 'archive', id)
 }
 
-export function listIssues(root: string): Issue[] {
-  const dir = join(root, 'issues')
+function readIssuesFrom(dir: string): Issue[] {
   if (!existsSync(dir)) return []
   return readdirSync(dir, { withFileTypes: true })
-    .filter(e => e.isDirectory())
-    .map(e => readJson<Issue | null>(join(dir, e.name, 'issue.json'), null))
-    .filter((i): i is Issue => i !== null)
+    .filter(entry => entry.isDirectory())
+    .map(entry => readJson<Issue | null>(join(dir, entry.name, 'issue.json'), null))
+    .filter((issue): issue is Issue => issue !== null)
 }
 
+export function listIssues(root: string): Issue[] {
+  return readIssuesFrom(join(root, 'issues'))
+}
+
+export function listArchivedIssues(root: string): Issue[] {
+  return readIssuesFrom(join(root, 'archive'))
+}
+
+/** 先找活动议题，再找归档；归档只读但可追溯。 */
 export function loadIssue(root: string, id: string): Issue {
-  const file = join(issueDir(root, id), 'issue.json')
-  const issue = readJson<Issue | null>(file, null)
-  if (!issue) throw new Error(`议题不存在：${id}`)
-  return issue
+  const active = readJson<Issue | null>(join(issueDir(root, id), 'issue.json'), null)
+  if (active) return active
+  const archived = readJson<Issue | null>(join(archiveDir(root, id), 'issue.json'), null)
+  if (archived) return archived
+  throw new Error(`议题不存在：${id}`)
 }
 
 export function saveIssue(root: string, issue: Issue): void {
@@ -87,12 +96,13 @@ export function saveIssue(root: string, issue: Issue): void {
 }
 
 export function nextIssueId(root: string): string {
-  const dir = join(root, 'issues')
-  const names = existsSync(dir) ? readdirSync(dir) : []
   let max = 0
-  for (const name of names) {
-    const match = /^ISSUE-(\d+)$/.exec(name)
-    if (match) max = Math.max(max, Number(match[1]))
+  for (const dir of [join(root, 'issues'), join(root, 'archive')]) {
+    if (!existsSync(dir)) continue
+    for (const name of readdirSync(dir)) {
+      const match = /^ISSUE-(\d+)$/.exec(name)
+      if (match) max = Math.max(max, Number(match[1]))
+    }
   }
   return `ISSUE-${String(max + 1).padStart(4, '0')}`
 }

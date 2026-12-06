@@ -1,0 +1,6 @@
+{
+  "id": "tx-001",
+  "type": "version.add",
+  "component": "bqc",
+  "level": "patch"
+}

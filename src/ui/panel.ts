@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
 import { approveClose, rejectClose } from '../core/issue.ts'
-import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions, readText, issueDir } from '../core/store.ts'
+import { listArchivedIssues, listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions, readText, issueDir } from '../core/store.ts'
+import { existsSync } from 'node:fs'
 
 export type DetailState =
   | { kind: 'component'; key: string; version?: string }
@@ -146,7 +147,10 @@ export class DetailPanels {
         return
       }
       if (message.type === 'file') {
-        const file = vscode.Uri.file(join(root, String(message.path ?? '')))
+        const raw = String(message.path ?? '')
+        const active = join(root, raw)
+        const archived = join(root, raw.replace(/^issues[\\/]/, 'archive/'))
+        const file = vscode.Uri.file(existsSync(active) ? active : archived)
         const doc = await vscode.workspace.openTextDocument(file)
         await vscode.window.showTextDocument(doc, { preview: true })
         return
@@ -198,7 +202,7 @@ export class DetailPanels {
     if (!component) return page('组件不存在', '<p class="body">未找到该组件。</p>')
     const version = requested ?? component.currentVersion
     const specs = loadSpecs(root, component.id, version)
-    const issues = listIssues(root).filter(issue => issue.component === component.id)
+    const issues = [...listIssues(root), ...listArchivedIssues(root)].filter(issue => issue.component === component.id)
     const currentState = stateOf(component, version)
 
     const stateList = component.versions.slice().reverse().map(v => {
@@ -282,7 +286,7 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
   }
 
   private issuesForSpec(root: string, componentId: string, specId: string): Issue[] {
-    return listIssues(root).filter(issue => {
+    return [...listIssues(root), ...listArchivedIssues(root)].filter(issue => {
       if (issue.component !== componentId) return false
       try {
         return loadTransactions(root, issue).some(tx => (tx as { specId?: string }).specId === specId)

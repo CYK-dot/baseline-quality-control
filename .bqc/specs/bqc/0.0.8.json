@@ -19,14 +19,14 @@
       "parent": "ui",
       "path": "bqc/ui/component-list",
       "title": "按版本列出组件及其状态",
-      "body": "承诺按版本列出全部组件，并在每个组件上显示其当前版本与状态，供用户选取后进入详情。"
+      "body": "承诺在组件树上显示每个组件的当前版本与状态，开发中、已发行与 EOS 可一眼区分。"
     },
     {
       "id": "ui.component-detail",
       "parent": "ui",
       "path": "bqc/ui/component-detail",
       "title": "展示组件版本、子组件、规格与议题",
-      "body": "承诺以 webview 面板展示组件详情，包含版本下拉、当前版本规格树与相关议题，点击规格或议题可跳转到对应面板。"
+      "body": "承诺以 webview 面板展示组件详情，包含每个版本的状态与发行提交、版本下拉、规格树与相关议题，点击规格或议题可跳转。"
     },
     {
       "id": "ui.spec-tree",
@@ -89,7 +89,7 @@
       "parent": "issue",
       "path": "bqc/issue/decide",
       "title": "人类批准或打回，批准后执行事务并归档",
-      "body": "承诺只有人类可在 VS Code 中批准或打回 closing 议题；批准后由插件执行事务、递增版本并归档，打回则退回 pending 并记录原因。"
+      "body": "承诺只有人类可在 VS Code 中批准或打回 closing 议题；批准后由插件执行事务、递增版本并归档；打回则退回 editing 并记录原因，修改后可重新提交。\n"
     },
     {
       "id": "issue.permission",
@@ -117,28 +117,28 @@
       "parent": "tx",
       "path": "bqc/tx/version",
       "title": "按 SemVer 递增组件版本",
-      "body": "承诺以 version.bump 按 SemVer 递增组件版本，level 只能取 major、minor 或 patch，且含规格变更时不得使用 patch。"
+      "body": "承诺以 version.add 按 SemVer 递增组件版本；0.0.x 打样阶段允许规格变更按 patch 递增，0.1.0 起含规格变更时必须为 minor、规格大改必须为 major。"
     },
     {
       "id": "tx.dependency",
       "parent": "tx",
       "path": "bqc/tx/dependency",
       "title": "变更组件引用",
-      "body": "承诺以 versiontree.update 变更组件对子组件的引用版本，且目标依赖必须已存在于版本树中。"
+      "body": "承诺以 dependency.update 变更组件对子组件的引用版本，且目标依赖必须已存在于版本树中。"
     },
     {
       "id": "tx.batch",
       "parent": "tx",
       "path": "bqc/tx/batch",
       "title": "同一议题内事务整体生效",
-      "body": "承诺同一议题内的全部事务在一次裁决中整体生效，任一事务校验失败则整个议题不落地。"
+      "body": "承诺同一议题内的规格树事务与组件树事务在一次裁决中整体生效，任一事务校验失败则整个议题不落地。"
     },
     {
       "id": "tx.validate",
       "parent": "tx",
       "path": "bqc/tx/validate",
       "title": "提交时校验目标、父子、环、重复与版本一致性",
-      "body": "承诺在提交关闭请求与批准执行时校验 specId 冲突、parent 与 target 不匹配、移动成环、议题内 specId 重复、payload 为空以及 version.bump 的缺失或不匹配。"
+      "body": "承诺按事务名前缀分域校验：spec.* 比对规格树，version.* 与 dependency.* 比对组件树；同时校验重复、父路径、成环、payload 与版本递增一致性。"
     },
     {
       "id": "api",
@@ -272,6 +272,41 @@
       "path": "bqc/dsh/uninstall",
       "title": "从 DSH 卸载",
       "body": "承诺按安装记录删除已安装技能并移除配置中的标记块，其余配置保持不变。"
+    },
+    {
+      "id": "ui.release",
+      "parent": "ui",
+      "path": "bqc/ui/release",
+      "title": "版本状态只经事务变更",
+      "body": "承诺在组件树与详情面板展示版本状态：开发中、已发行、EOS；状态不提供直接编辑入口，只能通过裁决事务变更。"
+    },
+    {
+      "id": "tx.version-status",
+      "parent": "tx",
+      "path": "bqc/tx/version-status",
+      "title": "发行与 EOS 作为组件树事务",
+      "body": "承诺以 version.update 事务设置版本状态：released 记录当前 git 提交与时间，eos 表示停止维护；同一议题内可为多个旧版本一并置为 EOS。"
+    },
+    {
+      "id": "ui.tx-detail",
+      "parent": "ui",
+      "path": "bqc/ui/tx-detail",
+      "title": "tx-detail",
+      "body": "承诺议题面板逐条展示事务详情：新增显示完整正文，修改显示前后差异，删除显示被删规格与受影响子规格，版本与引用变更显示前后值。\n"
+    },
+    {
+      "id": "ui.tx-compare",
+      "parent": "ui",
+      "path": "bqc/ui/tx-compare",
+      "title": "tx-compare",
+      "body": "承诺事务详情提供对照操作：点击后左右并排展示该事务涉及正文的完整修改前与修改后，左侧为改动前，右侧为改动后。\n"
+    },
+    {
+      "id": "tx.version-delete",
+      "parent": "tx",
+      "path": "bqc/tx/version-delete",
+      "title": "version-delete",
+      "body": "承诺以 version.delete 事务删除旧版本，删除同时移除该版本的规格快照；当前版本与已发行版本不可删除。\n"
     }
   ]
 }

@@ -3,7 +3,7 @@
   "title": "事务全文对照：左改动前、右改动后",
   "component": "bqc",
   "baseVersion": "0.0.6",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/why.md",
     "materials/cleanup.md"

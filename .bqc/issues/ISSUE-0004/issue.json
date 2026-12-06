@@ -1,0 +1,14 @@
+{
+  "id": "ISSUE-0004",
+  "title": "修复：批准后议题仍可追溯",
+  "component": "bqc",
+  "baseVersion": "0.0.8",
+  "status": "closing",
+  "materials": [
+    "materials/why.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json"
+  ],
+  "closeSummary": "修复归档议题无法读取的问题，纯修复递增 patch 到 0.0.9。"
+}
