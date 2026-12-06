@@ -1,0 +1,16 @@
+{
+  "id": "ISSUE-0002",
+  "title": "恢复 MCP 与归档看护用例",
+  "component": "bqc",
+  "baseVersion": "1.0.1",
+  "status": "closing",
+  "materials": [
+    "materials/review.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json"
+  ],
+  "closeSummary": "恢复 MCP 协议与归档审批用例，重新绑定到 api/mcp-read 与 issue/archive，组件递增到 1.0.2。"
+}

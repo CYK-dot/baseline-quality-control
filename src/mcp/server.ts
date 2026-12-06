@@ -219,8 +219,10 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
     http.listen(port, '127.0.0.1', () => resolve())
   })
 
+  const bound = http.address();
+  const actualPort = bound && typeof bound === 'object' ? bound.port : port
   return {
-    port,
+    port: actualPort,
     close: async () => {
       await new Promise<void>(resolve => { http.close(() => resolve()) })
     },

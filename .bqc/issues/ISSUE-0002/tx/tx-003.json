@@ -1,0 +1,13 @@
+{
+  "id": "tx-003",
+  "node": "case.archive-suite",
+  "action": "modify",
+  "fields": {
+    "title": "批准、打回与归档",
+    "ref": "tests/archive.test.ts",
+    "specs": [
+      "bqc/issue/archive",
+      "bqc/issue/decide"
+    ]
+  }
+}

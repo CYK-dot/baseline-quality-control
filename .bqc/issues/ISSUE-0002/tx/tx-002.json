@@ -1,0 +1,12 @@
+{
+  "id": "tx-002",
+  "node": "case.mcp-suite",
+  "action": "modify",
+  "fields": {
+    "title": "MCP 协议与工具边界",
+    "ref": "tests/mcp.test.ts",
+    "specs": [
+      "bqc/api/mcp-read"
+    ]
+  }
+}
