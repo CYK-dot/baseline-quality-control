@@ -58,6 +58,11 @@ export function parseAddress(input: string): Address {
   return { tree: 'spec', componentId, kind: 'spec', path: segments.join('/') }
 }
 
+/** 带树前缀的完整地址，例如 spec.bqc/ui/release。 */
+export function qualified(tree: 'spec' | 'component', address: string): string {
+  return `${tree}.${address}`
+}
+
 /** 规格地址与点号别名的互转。 */
 export function dotAlias(address: string): string {
   if (address.includes('.version/')) return address.replace('.version/', '.version.')

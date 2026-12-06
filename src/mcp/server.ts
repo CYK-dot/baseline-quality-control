@@ -2,7 +2,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { Component, Issue } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
-import { dotAlias, parseAddress } from '../core/address.ts'
+import { dotAlias, parseAddress, qualified } from '../core/address.ts'
 import { openIssue, requestClose, submitIssue } from '../core/issue.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs } from '../core/store.ts'
 import { createIssueCatalog } from './catalog.ts'
@@ -124,11 +124,11 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
 
     if (parsed.kind === 'component') {
       return text({
-        tree: 'component', kind: 'component', address: component.id, alias: dotAlias(component.id),
+        tree: 'component', kind: 'component', address: component.id, qualified: qualified('component', component.id), alias: qualified('component', dotAlias(component.id)),
         version, title: component.name,
         fields: { currentVersion: component.currentVersion, versionCount: component.versions.length },
         children: depth === 0 ? [] : component.versions.map(item => ({
-          kind: 'version', address: `${component.id}.version/${item}`, alias: dotAlias(`${component.id}.version/${item}`),
+          kind: 'version', address: `${component.id}.version/${item}`, qualified: qualified('component', `${component.id}.version/${item}`), alias: qualified('component', dotAlias(`${component.id}.version/${item}`)),
           title: item, status: stateOf(component, item),
         })),
         links: { specs: `${component.id}/…`, dependencies: `${component.id}.dependency/…` },
@@ -139,7 +139,7 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
       if (!component.versions.includes(parsed.id!)) return errorText(`版本不存在：${parsed.id}`)
       const record = component.versionStates.find(state => state.version === parsed.id)
       return text({
-        tree: 'component', kind: 'version', address: `${component.id}.version/${parsed.id}`, alias: dotAlias(`${component.id}.version/${parsed.id}`),
+        tree: 'component', kind: 'version', address: `${component.id}.version/${parsed.id}`, qualified: qualified('component', `${component.id}.version/${parsed.id}`), alias: qualified('component', dotAlias(`${component.id}.version/${parsed.id}`)),
         version: parsed.id, title: parsed.id,
         fields: { status: stateOf(component, parsed.id!), commit: record?.commit ?? null, releasedAt: record?.releasedAt ?? null },
         links: { component: component.id, specs: `${component.id}/…` },
@@ -150,7 +150,7 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
       const dependency = component.dependencies.find(item => item.component === parsed.id)
       if (!dependency) return errorText(`组件引用不存在：${parsed.id}`)
       return text({
-        tree: 'component', kind: 'dependency', address: `${component.id}.dependency/${parsed.id}`, alias: dotAlias(`${component.id}.dependency/${parsed.id}`),
+        tree: 'component', kind: 'dependency', address: `${component.id}.dependency/${parsed.id}`, qualified: qualified('component', `${component.id}.dependency/${parsed.id}`), alias: qualified('component', dotAlias(`${component.id}.dependency/${parsed.id}`)),
         version, title: parsed.id,
         fields: { version: dependency.version },
         links: { component: component.id },
@@ -161,11 +161,11 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
     const spec = specs.find(item => item.path === parsed.path)
     if (!spec) return errorText(`规格不存在：${parsed.path}`)
     return text({
-      tree: 'spec', kind: 'spec', address: spec.path, alias: dotAlias(spec.path),
+      tree: 'spec', kind: 'spec', address: spec.path, qualified: qualified('spec', spec.path), alias: qualified('spec', dotAlias(spec.path)),
       version, title: spec.title,
       fields: { parent: spec.parent, body: spec.body },
       children: depth === 0 ? [] : specs.filter(item => item.parent === spec.path).map(item => ({
-        kind: 'spec', address: item.path, alias: dotAlias(item.path), title: item.title,
+        kind: 'spec', address: item.path, qualified: qualified('spec', item.path), alias: qualified('spec', dotAlias(item.path)), title: item.title,
       })),
       links: { parent: spec.parent, issues: `issues?component=${component.id}` },
     })
