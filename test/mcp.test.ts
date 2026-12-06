@@ -30,8 +30,8 @@ test('MCP 服务可初始化、列出工具并创建议题', async () => {
   const workspace = mkdtempSync(join(tmpdir(), 'bqc-mcp-'))
   const root = bqcRoot(workspace)
   mkdirSync(join(root, 'specs', 'bqc'), { recursive: true })
-  saveComponents(root, [{ id: 'bqc', name: 'BQC', currentVersion: '0.0.1', versions: ['0.0.1'], versionStates: [], dependencies: [] }])
-  saveSpecs(root, 'bqc', '0.0.1', [{ id: 's-a', parent: null, path: 'a', title: 'a', body: 'old' }])
+  saveComponents(root, [{ id: 'bqc', name: 'BQC', currentVersion: '0.0.8', versions: ['0.0.8'], versionStates: [], dependencies: [] }])
+  saveSpecs(root, 'bqc', '0.0.8', [{ id: 'bqc', parent: null, path: 'bqc', title: 'BQC', body: 'old' }])
 
   const port = 18000 + nextId++
   const server = await startMcp(() => root, port)
@@ -56,7 +56,7 @@ test('MCP 服务可初始化、列出工具并创建议题', async () => {
     const created = JSON.parse(open.json.result.content[0].text)
     assert.match(created.id, /^ISSUE-\d{4}$/)
 
-    writeFileSync(join(root, 'issues', created.id, 'tx', 'tx-001.json'), JSON.stringify({ id: 'tx-001', type: 'version.add', component: 'bqc', level: 'patch' }))
+    writeFileSync(join(root, 'issues', created.id, 'tx', 'tx-001.json'), JSON.stringify({ id: 'tx-001', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' }))
     const close = await rpc(port, {
       jsonrpc: '2.0', id: 4, method: 'tools/call',
       params: { name: 'issue_close_request', arguments: { issueId: created.id, summary: 'ok' } },

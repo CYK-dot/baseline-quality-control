@@ -2,7 +2,8 @@
 import { join } from 'node:path'
 import { rmSync } from 'node:fs'
 import type { Component, Issue, Level } from './model.ts'
-import { applySpecOps, bumpVersion, validateTransactions } from './model.ts'
+import type { Tx } from './tx.ts'
+import { applyTxs, validateTxs } from './tx.ts'
 import { headCommit } from './git.ts'
 import {
   archiveIssue, createIssueDir, issueDir, issueFileContent, loadComponents, loadIssue, loadSpecs, loadTransactions,
@@ -53,7 +54,7 @@ export function requestClose(root: string, id: string, summary: string): Issue {
   }
   const txs = loadTransactions(root, issue)
   const component = requireComponent(loadComponents(root), issue.component)
-  validateTransactions(txs, component)
+  validateTxs(txs, component, loadSpecs(root, component.id, component.currentVersion))
   issue.status = 'closing'
   issue.closeSummary = summary
   delete issue.rejection
@@ -77,52 +78,27 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
 
   const components = loadComponents(root)
   const component = requireComponent(components, issue.component)
-  const txs = loadTransactions(root, issue)
-  validateTransactions(txs, component)
-
+  const txs = loadTransactions(root, issue) as unknown as Tx[]
   const specs = loadSpecs(root, component.id, component.currentVersion)
-  const nextSpecs = applySpecOps(specs, txs, rel => issueFileContent(root, issue, rel))
+  const result = applyTxs(component, specs, txs, rel => issueFileContent(root, issue, rel))
+  const next = result.component
 
-  const bump = txs.find(tx => tx.type === 'version.add') as { level: Level }
-  const version = bumpVersion(component.currentVersion, bump.level)
-
-  for (const tx of txs) {
-    if (tx.type !== 'dependency.update') continue
-    const dep = component.dependencies.find(d => d.component === tx.dependency)
-    if (dep) dep.version = tx.version
-  }
-  component.currentVersion = version
-  component.versions = [...new Set([...component.versions, version])].sort()
-
-  const removed: string[] = []
-  for (const tx of txs) {
-    if (tx.type !== 'version.delete') continue
-    component.versions = component.versions.filter(item => item !== tx.version)
-    component.versionStates = component.versionStates.filter(state => state.version !== tx.version)
-    removed.push(tx.version)
+  if (result.releases) {
+    const commit = headCommit(root)
+    const releasedAt = new Date().toISOString()
+    next.versionStates = next.versionStates.map(state =>
+      state.status === 'released' && !state.commit ? { ...state, commit, releasedAt } : state)
   }
 
-  const commit = txs.some(tx => tx.type === 'version.update' && tx.status === 'released')
-    ? headCommit(root)
-    : undefined
-  for (const tx of txs) {
-    if (tx.type !== 'version.update') continue
-    const states = component.versionStates.filter(state => state.version !== tx.version)
-    states.push(tx.status === 'released'
-      ? { version: tx.version, status: 'released', commit, releasedAt: new Date().toISOString() }
-      : { version: tx.version, status: 'eos' })
-    component.versionStates = states
-  }
-
-  saveComponents(root, components)
-  saveSpecs(root, component.id, version, nextSpecs)
-  for (const dropped of removed) {
+  saveComponents(root, components.map(item => (item.id === next.id ? next : item)))
+  saveSpecs(root, component.id, result.version, result.specs)
+  for (const dropped of result.removed) {
     rmSync(join(root, 'specs', component.id, `${dropped}.json`), { force: true })
   }
 
   issue.status = 'resolved'
   archiveIssue(root, issue)
-  return { issue, version }
+  return { issue, version: result.version }
 }
 
 export function issueMaterials(root: string, issue: Issue): string[] {

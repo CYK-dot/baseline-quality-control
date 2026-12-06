@@ -1,14 +1,21 @@
 {
   "id": "ISSUE-0004",
-  "title": "修复：批准后议题仍可追溯",
+  "title": "0.0.9 修复：事务统一寻址",
   "component": "bqc",
   "baseVersion": "0.0.8",
   "status": "closing",
   "materials": [
-    "materials/why.md"
+    "materials/why.md",
+    "materials/addressing.md"
   ],
   "transactions": [
-    "tx/tx-001.json"
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json",
+    "tx/tx-004.json",
+    "tx/tx-005.json",
+    "tx/tx-006.json",
+    "tx/tx-007.json"
   ],
-  "closeSummary": "修复归档议题无法读取的问题，纯修复递增 patch 到 0.0.9。"
+  "closeSummary": "事务统一为 路径.字段.动作，新增 tx.address 规格并改写五条事务规格，版本递增到 0.0.9。"
 }

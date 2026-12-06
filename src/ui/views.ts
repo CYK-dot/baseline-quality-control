@@ -2,6 +2,7 @@
 import * as vscode from 'vscode'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
+import { txName } from '../core/tx.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions } from '../core/store.ts'
 
 const LABELS: Record<Issue['status'], string> = {
@@ -125,7 +126,7 @@ export class IssueTree extends RefreshableTree {
     if (element.kind !== 'issue') return []
     const issue = loadIssue(root, element.payload)
     return loadTransactions(root, issue).map(tx => {
-      const node = new BqcNode(tx.type, 'tx', `${issue.id}|${tx.id}`)
+      const node = new BqcNode(txName(tx), 'tx', `${issue.id}|${tx.id}`)
       node.description = tx.id
       return node
     })

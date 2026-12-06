@@ -228,56 +228,29 @@ vscode主界面分为三栏，最左侧的活动栏、侧边栏，以及编辑�
 
 ### 4.3. 事务schema
 
-事务写在 `tx/<txId>.json`，通用字段为 `id` 与 `type`。执行只依据字段，不解析规格正文。
-规格以 `specId` 标识身份，`target` 只表示当前路径，形如 `app/car/brake/handbrake`。
-
-**spec.add**
+事务写在 `tx/<txId>.json`，两棵树共用一套寻址：**路径.字段.动作**。
 
 ```json
-{ "id": "tx-001", "type": "spec.add", "specId": "spec-handbrake", "parent": "spec-brake", "target": "app/car/brake/handbrake", "payload": "payloads/tx-001.md" }
+{ "id": "tx-001", "tree": "spec", "path": "bqc/export/csv", "action": "add", "value": "CSV 导出", "payload": "payloads/tx-001.md" }
+{ "id": "tx-002", "tree": "spec", "path": "bqc/export/csv", "field": "body", "action": "modify", "payload": "payloads/tx-002.md" }
+{ "id": "tx-003", "tree": "spec", "path": "bqc/export/excel", "action": "delete" }
+{ "id": "tx-004", "tree": "component", "path": "bqc/version/0.1.0", "action": "add", "value": "minor" }
+{ "id": "tx-005", "tree": "component", "path": "bqc/version/0.0.9", "field": "status", "action": "modify", "value": "released" }
+{ "id": "tx-006", "tree": "component", "path": "bqc/dependency/lib-x", "field": "version", "action": "modify", "value": "1.2.0" }
 ```
 
-`parent` 为父规格的 `specId`，根级为 `null`。`payload` 为规格正文，相对议题目录。
+字段：
 
-**spec.modify / spec.delete**
+- `tree`：`spec` 或 `component`
+- `path`：该树内的地址。规格形如 `bqc/export/csv`；组件树形如 `bqc`、`bqc/version/0.0.9`、`bqc/dependency/lib-x`
+- `action`：`add`、`modify`、`delete`
+- `field`：`modify` 必填。规格支持 `body`、`title`、`parent`；组件支持 `name`、`status`、`version`
+- `value`：新增规格时为标题，版本递增时为级别，其余为字段新值
+- `payload`：正文类内容的文件引用，相对议题目录
 
-```json
-{ "id": "tx-002", "type": "spec.modify", "specId": "spec-export-csv", "payload": "payloads/tx-002.md" }
-{ "id": "tx-003", "type": "spec.delete", "specId": "spec-export-excel" }
-```
+事务名由三段拼成，例如 `bqc/export/csv.body.modify`、`bqc/version/0.0.9.status.modify`。
 
-修改为整体替换；删除非叶节点前，必须在同一议题内先处理其子节点。
-
-**spec.move**
-
-```json
-{ "id": "tx-004", "type": "spec.move", "specId": "spec-footbrake", "parent": "spec-parking" }
-```
-
-只改挂接位置，`target` 随 `parent` 重算；同级顺序按路径排序。
-
-**version.add**
-
-```json
-{ "id": "tx-007", "type": "version.add", "component": "app", "level": "minor" }
-```
-
-`level` 取 `major`、`minor`、`patch`。含 `spec.add`、`spec.modify` 或 `spec.delete` 时不得为 `patch`。
-
-**dependency.update**
-
-```json
-{ "id": "tx-008", "type": "dependency.update", "component": "app", "dependency": "lib-x", "version": "1.2.0" }
-```
-
-**提交时校验**
-
-- `specId` 与现状冲突：add 已存在，其余不存在
-- `parent` 不存在，或 `target` 不在 `parent` 之下
-- `move` 造成环，或 `specId` 在议题内重复
-- `payload` 缺失或为空
-- 缺少 `version.add`，或 `level` 与所含规格事务不匹配
-- `dependency` 不在组件树中
+校验：未注册的 `tree`、`field`、`action` 直接拒绝；旧格式事务拒绝执行；每个议题恰好一次版本递增；含规格变更时只有 0.0.x 允许 patch。
 
 ### 4.4. vscode命令
 

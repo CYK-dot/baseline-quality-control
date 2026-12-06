@@ -1,7 +1,8 @@
 /** 存储层：.bqc 下的读写。所有写入都在这里收口。 */
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Component, Issue, Spec, Transaction } from './model.ts'
+import type { Component, Issue, Spec } from './model.ts'
+import type { Tx } from './tx.ts'
 
 export function bqcRoot(workspaceDir: string): string {
   return join(workspaceDir, '.bqc')
@@ -113,13 +114,13 @@ export function createIssueDir(root: string, id: string): void {
   mkdirSync(join(issueDir(root, id), 'payloads'), { recursive: true })
 }
 
-export function loadTransactions(root: string, issue: Issue): Transaction[] {
+export function loadTransactions(root: string, issue: Issue): Tx[] {
   const dir = join(issueDir(root, issue.id), 'tx')
   if (!existsSync(dir)) return []
   return readdirSync(dir)
     .filter(f => f.endsWith('.json'))
     .sort()
-    .map(f => readJson<Transaction>(join(dir, f), {} as Transaction))
+    .map(f => readJson<Tx>(join(dir, f), {} as Tx))
 }
 
 export function issueFileContent(root: string, issue: Issue, relativePath: string): string {

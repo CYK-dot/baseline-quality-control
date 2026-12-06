@@ -1,6 +1,8 @@
 {
   "id": "tx-001",
-  "type": "version.add",
-  "component": "bqc",
-  "level": "patch"
+  "tree": "spec",
+  "path": "bqc/tx/address",
+  "action": "add",
+  "value": "事务统一寻址",
+  "payload": "payloads/address.md"
 }

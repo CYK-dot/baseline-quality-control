@@ -1,0 +1,8 @@
+{
+  "id": "tx-005",
+  "tree": "spec",
+  "path": "bqc/tx/dependency",
+  "field": "body",
+  "action": "modify",
+  "payload": "payloads/dependency.md"
+}

@@ -3,6 +3,7 @@ import * as vscode from 'vscode'
 import { join } from 'node:path'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
+import { txName, type Tx } from '../core/tx.ts'
 import { approveClose, rejectClose } from '../core/issue.ts'
 import { listArchivedIssues, listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions, readText, issueDir } from '../core/store.ts'
 import { existsSync } from 'node:fs'
@@ -347,11 +348,10 @@ ${actions}
   private txCard(
     root: string,
     issue: Issue,
-    tx: { id: string; type: string },
+    tx: Tx,
     specs: readonly Spec[],
-    component: { id: string; currentVersion: string } | undefined,
+    _component: { id: string; currentVersion: string } | undefined,
   ): string {
-    const raw = tx as Record<string, string | number | null>
     const payloadOf = (relative: string): string => {
       try {
         return readText(join(issueDir(root, issue.id), relative)).trim()
@@ -359,48 +359,45 @@ ${actions}
         return '（payload 缺失）'
       }
     }
-    let summary = ''
-    let detail = ''
 
-    if (tx.type === 'spec.add') {
-      const target = String(raw.target ?? '')
-      summary = `新增规格 ${target}`
-      const body = payloadOf(String(raw.payload ?? ''))
-      detail = `<pre class="payload">${esc(body)}</pre>${this.compareHtml(tx.id, '', body)}`
-    } else if (tx.type === 'spec.modify') {
-      const spec = specs.find(item => item.id === raw.specId)
-      const before = spec?.body ?? ''
-      const after = payloadOf(String(raw.payload ?? ''))
-      summary = `修改规格 ${spec?.path ?? String(raw.specId ?? '')}`
-      detail = `${this.diffHtml(before, after)}${this.compareHtml(tx.id, before, after)}`
-    } else if (tx.type === 'spec.delete') {
-      const spec = specs.find(item => item.id === raw.specId)
-      const children = specs.filter(item => item.parent === raw.specId)
-      summary = `删除规格 ${spec?.path ?? String(raw.specId ?? '')}`
-      detail = children.length === 0
-        ? '<p class="muted">该规格没有子规格。</p>'
-        : `<p class="muted">包含 ${children.length} 个子规格，需先处理：${children.map(item => esc(item.path)).join('、')}</p>`
-    } else if (tx.type === 'spec.move') {
-      const spec = specs.find(item => item.id === raw.specId)
-      const parent = specs.find(item => item.id === raw.parent)
-      summary = `移动规格 ${spec?.path ?? String(raw.specId ?? '')}`
-      detail = `<p class="muted">新父节点：${esc(parent?.path ?? '根级')}</p>`
-    } else if (tx.type === 'version.add') {
-      const level = String(raw.level ?? '')
-      summary = `递增版本（${level}）`
-      detail = `<p class="muted">${esc(component?.currentVersion ?? '')} → ${esc(level === 'major' ? 'major' : level === 'minor' ? 'minor' : 'patch')}</p>`
-    } else if (tx.type === 'version.update') {
-      summary = `版本 ${String(raw.version ?? '')} 状态改为 ${String(raw.status ?? '')}`
-    } else if (tx.type === 'version.delete') {
-      summary = `删除版本 ${String(raw.version ?? '')}`
-      detail = '<p class="muted">删除后该版本的规格快照一并移除。</p>'
-    } else if (tx.type === 'dependency.update') {
-      summary = `组件引用 ${String(raw.dependency ?? '')} 改为 ${String(raw.version ?? '')}`
-    } else {
-      summary = tx.type
+    if (tx.type && !tx.action) {
+      return `<li class="tx"><div class="tx-head"><code>${esc(tx.id)}</code> <strong>${esc(tx.type)}</strong></div>
+        <div class="tx-body"><p class="muted">旧格式事务，仅作历史展示。</p></div></li>`
     }
 
-    return `<li class="tx"><div class="tx-head"><code>${esc(tx.id)}</code> <strong>${esc(summary)}</strong></div>
+    const name = txName(tx)
+    let detail = ''
+    if (tx.tree === 'spec') {
+      const node = specs.find(item => item.path === tx.path)
+      if (tx.action === 'add') {
+        const body = payloadOf(tx.payload ?? '')
+        detail = `<pre class="payload">${esc(body)}</pre>${this.compareHtml(tx.id, '', body)}`
+      } else if (tx.action === 'delete') {
+        const children = specs.filter(item => item.parent === tx.path)
+        detail = children.length === 0
+          ? '<p class="muted">该规格没有子规格。</p>'
+          : `<p class="muted">包含 ${children.length} 个子规格，需先处理。</p>`
+      } else if (tx.field === 'body') {
+        const after = payloadOf(tx.payload ?? '')
+        detail = `${this.diffHtml(node?.body ?? '', after)}${this.compareHtml(tx.id, node?.body ?? '', after)}`
+      } else if (tx.field === 'title') {
+        detail = `<p class="muted">${esc(node?.title ?? '')} → ${esc(String(tx.value ?? ''))}</p>`
+      } else if (tx.field === 'parent') {
+        detail = `<p class="muted">新父节点：${esc(String(tx.value ?? '根级'))}</p>`
+      }
+    } else if (tx.action === 'add') {
+      detail = `<p class="muted">递增级别：${esc(String(tx.value ?? ''))}</p>`
+    } else if (tx.action === 'delete') {
+      detail = '<p class="muted">删除后该版本的规格快照一并移除。</p>'
+    } else if (tx.field === 'status') {
+      detail = `<p class="muted">状态改为：${esc(String(tx.value ?? ''))}</p>`
+    } else if (tx.field === 'name') {
+      detail = `<p class="muted">名称改为：${esc(String(tx.value ?? ''))}</p>`
+    } else if (tx.field === 'version') {
+      detail = `<p class="muted">引用版本改为：${esc(String(tx.value ?? ''))}</p>`
+    }
+
+    return `<li class="tx"><div class="tx-head"><code>${esc(tx.id)}</code> <strong>${esc(name)}</strong></div>
       <div class="tx-body">${detail}</div></li>`
   }
 
