@@ -1,6 +1,7 @@
 /** 扩展入口：注册三棵树、详情页、命令与 MCP 服务开关。 */
 import * as vscode from 'vscode'
 import { approveClose, rejectClose, withdrawIssue } from './core/issue.ts'
+import { initWorkspace } from './core/bootstrap.ts'
 import { bqcRoot, listIssues, loadComponents } from './core/store.ts'
 import { activeVersionOf, setActiveVersion } from './core/state.ts'
 import { dshStatus, installToDsh, listProfiles, resolveDshHome, uninstallFromDsh } from './dsh/adapt.ts'
@@ -87,6 +88,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push(
     vscode.commands.registerCommand('bqc.openDetail', (node) => {
       if (node) panels.open(stateOf(node))
+    }),
+    vscode.commands.registerCommand('bqc.initWorkspace', async () => {
+      const root = bqc()
+      if (!root) return
+      try {
+        const component = await vscode.window.showInputBox({ title: '初始化 BQC 工作区', prompt: '根组件 id（字母、数字、下划线、减号）', ignoreFocusOut: true })
+        if (!component?.trim()) return
+        const name = await vscode.window.showInputBox({ title: '组件显示名称', prompt: '例如 Baseline QC', ignoreFocusOut: true })
+        if (!name?.trim()) return
+        const result = initWorkspace(root, { component: component.trim(), name: name.trim() })
+        refresh()
+        vscode.window.showInformationMessage(`BQC 已初始化：${result.component} @ ${result.version}`)
+      } catch (error) {
+        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
+      }
     }),
     vscode.commands.registerCommand('bqc.refresh', refresh),
     vscode.commands.registerCommand('bqc.switchVersion', async (node?: { payload?: string }) => {

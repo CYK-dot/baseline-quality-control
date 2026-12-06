@@ -97,6 +97,11 @@
         "command": "bqc.withdrawIssue",
         "title": "撤回议题",
         "category": "Baseline QC"
+      },
+      {
+        "command": "bqc.initWorkspace",
+        "title": "初始化 BQC 工作区",
+        "category": "Baseline QC"
       }
     ],
     "menus": {

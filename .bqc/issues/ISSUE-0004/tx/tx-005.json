@@ -1,0 +1,9 @@
+{
+  "action": "modify",
+  "fields": {
+    "body": "承诺提供 workspace_init 工具与初始化命令：仅在没有 components.json 时建立根组件与根规格，重复调用返回错误。",
+    "title": "初始化接口"
+  },
+  "id": "tx-005",
+  "node": "spec.bqc/api/workspace-init"
+}

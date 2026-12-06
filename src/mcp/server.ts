@@ -6,6 +6,7 @@ import { stateOf } from '../core/model.ts'
 import { effectiveStatus, loadCases, reportCase } from '../core/cases.ts'
 import { parseNode } from '../core/nodes.ts'
 import { openIssue, requestClose, submitIssue } from '../core/issue.ts'
+import { initWorkspace } from '../core/bootstrap.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs } from '../core/store.ts'
 import { createIssueCatalog } from './catalog.ts'
 
@@ -52,6 +53,16 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
   const call = async (name: string, args: Json): Promise<Json> => {
     try {
       switch (name) {
+        case 'workspace_init': {
+          const version = typeof args.version === 'string' ? args.version : undefined
+          return text(initWorkspace(root(), {
+            component: String(args.component),
+            name: String(args.name),
+            ...(version ? { version } : {}),
+            ...(typeof args.specTitle === 'string' ? { specTitle: args.specTitle } : {}),
+            ...(typeof args.specBody === 'string' ? { specBody: args.specBody } : {}),
+          }))
+        }
         case 'component_list':
           return text(loadComponents(root()).map(withAddresses))
         case 'component_get': {

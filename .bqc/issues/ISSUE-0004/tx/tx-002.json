@@ -1,0 +1,14 @@
+{
+  "action": "modify",
+  "fields": {
+    "children": [
+      "bqc/store/specs",
+      "bqc/store/cases",
+      "bqc/store/state",
+      "bqc/store/templates",
+      "bqc/store/bootstrap"
+    ]
+  },
+  "id": "tx-002",
+  "node": "spec.bqc/store"
+}

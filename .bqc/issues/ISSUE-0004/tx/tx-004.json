@@ -1,0 +1,16 @@
+{
+  "action": "modify",
+  "fields": {
+    "children": [
+      "bqc/api/mcp-read",
+      "bqc/api/mcp-node",
+      "bqc/api/mcp-case",
+      "bqc/api/mcp-issue",
+      "bqc/api/mcp-catalog",
+      "bqc/api/command",
+      "bqc/api/workspace-init"
+    ]
+  },
+  "id": "tx-004",
+  "node": "spec.bqc/api"
+}

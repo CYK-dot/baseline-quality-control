@@ -1,0 +1,18 @@
+{
+  "id": "ISSUE-0004",
+  "title": "工作区初始化能力",
+  "component": "bqc",
+  "baseVersion": "1.1.0",
+  "status": "closing",
+  "materials": [
+    "materials/review.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json",
+    "tx/tx-004.json",
+    "tx/tx-005.json"
+  ],
+  "closeSummary": "补工作区初始化：新增 store/bootstrap 与 api/workspace-init 规格，提供命令与 MCP 工具；minor 递增到 1.2.0。"
+}

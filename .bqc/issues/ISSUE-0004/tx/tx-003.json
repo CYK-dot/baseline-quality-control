@@ -1,0 +1,9 @@
+{
+  "action": "modify",
+  "fields": {
+    "body": "承诺初始化只能在没有 components.json 时执行一次；生成根组件、该版本快照、根规格与空用例文件；组件 id 必须符合名称约束，初始版本必须合法。",
+    "title": "工作区初始化"
+  },
+  "id": "tx-003",
+  "node": "spec.bqc/store/bootstrap"
+}
