@@ -5,6 +5,7 @@ import type { Component, Issue, Level } from './model.ts'
 import type { Tx } from './tx.ts'
 import { applyTxs, validateTxs } from './tx.ts'
 import { headCommit } from './git.ts'
+import { loadCases, saveCases } from './cases.ts'
 import {
   archiveIssue, createIssueDir, issueDir, issueFileContent, loadComponents, loadIssue, loadSpecs, loadTransactions,
   nextIssueId, readText, saveComponents, saveIssue, saveSpecs,
@@ -54,7 +55,7 @@ export function requestClose(root: string, id: string, summary: string): Issue {
   }
   const txs = loadTransactions(root, issue)
   const component = requireComponent(loadComponents(root), issue.component)
-  validateTxs(txs, component, loadSpecs(root, component.id, component.currentVersion))
+  validateTxs(txs, component, loadSpecs(root, component.id, component.currentVersion), loadCases(root))
   issue.status = 'closing'
   issue.closeSummary = summary
   delete issue.rejection
@@ -93,7 +94,8 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
   const component = requireComponent(components, issue.component)
   const txs = loadTransactions(root, issue) as unknown as Tx[]
   const specs = loadSpecs(root, component.id, component.currentVersion)
-  const result = applyTxs(component, specs, txs, rel => issueFileContent(root, issue, rel))
+  const cases = loadCases(root)
+  const result = applyTxs(component, specs, cases, txs, rel => issueFileContent(root, issue, rel))
   const next = result.component
 
   if (result.releases) {
@@ -105,6 +107,7 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
 
   saveComponents(root, components.map(item => (item.id === next.id ? next : item)))
   saveSpecs(root, component.id, result.version, result.specs)
+  saveCases(root, result.cases)
   for (const dropped of result.removed) {
     rmSync(join(root, 'specs', component.id, `${dropped}.json`), { force: true })
   }

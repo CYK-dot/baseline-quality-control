@@ -90,6 +90,39 @@ export function createIssueCatalog(): ToolSpec[] {
       },
     },
     {
+      name: 'case_list',
+      description: '列出用例，可按规格地址过滤',
+      inputSchema: {
+        type: 'object',
+        properties: { spec: opt('规格地址，如 spec.bqc/case/bind') },
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'case_get',
+      description: '读取单个用例及其有效状态',
+      inputSchema: {
+        type: 'object',
+        properties: { caseId: s('用例地址或 id，如 case.bqc/escape') },
+        required: ['caseId'],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'case_report',
+      description: '刷新用例落地情况，不进入议题',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          caseId: s('用例地址或 id'),
+          status: { type: 'string', enum: ['none', 'implemented', 'passing', 'failing'], description: '新状态' },
+          commit: opt('验证所在提交，缺省取当前 HEAD'),
+        },
+        required: ['caseId', 'status'],
+        additionalProperties: false,
+      },
+    },
+    {
       name: 'issue_open',
       description: '创建议题，返回议题 id 与目录',
       inputSchema: {

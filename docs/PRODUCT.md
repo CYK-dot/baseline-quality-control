@@ -241,10 +241,10 @@ vscode主界面分为三栏，最左侧的活动栏、侧边栏，以及编辑�
 
 字段：
 
-- `tree`：`spec` 或 `component`
-- `path`：该树内的地址。规格形如 `bqc/export/csv`；组件树形如 `bqc`、`bqc.version/0.0.9`、`bqc.dependency/lib-x`
+- `tree`：`spec`、`component` 或 `case`
+- `path`：该树内的地址。规格形如 `bqc/export/csv`；组件树形如 `bqc`、`bqc.version/0.0.9`、`bqc.dependency/lib-x`；用例形如 `case.bqc/escape`
 - `action`：`add`、`modify`、`delete`
-- `field`：`modify` 必填。规格支持 `body`、`title`、`parent`；组件支持 `name`、`status`、`version`
+- `field`：`modify` 必填。规格支持 `body`、`title`、`parent`；组件支持 `name`、`status`、`version`；用例支持 `spec`、`title`、`ref`
 - `value`：新增规格时为标题，版本递增时为级别，其余为字段新值
 - `payload`：正文类内容的文件引用，相对议题目录
 

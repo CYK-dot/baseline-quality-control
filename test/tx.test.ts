@@ -37,11 +37,11 @@ test('短标签省略组件前缀', () => {
 
 test('规格新增、改正文、移动与删除', () => {
   const add = { id: 't1', tree: 'spec', path: 'bqc/ui/history', action: 'add', value: '历史', payload: 'a.md' } as Tx
-  const added = applyTxs(component, tree, [add], payload({ 'a.md': '发版' }))
+  const added = applyTxs(component, tree, [], [add], payload({ 'a.md': '发版' }))
   assert.equal(added.specs.find(s => s.path === 'bqc/ui/history')?.title, '历史')
 
   const modify = { id: 't2', tree: 'spec', path: 'bqc/ui', field: 'body', action: 'modify', payload: 'b.md' } as Tx
-  const modified = applyTxs(component, tree, [modify], payload({ 'b.md': 'new' }))
+  const modified = applyTxs(component, tree, [], [modify], payload({ 'b.md': 'new' }))
   assert.equal(modified.specs.find(s => s.path === 'bqc/ui')?.body, 'new')
 
   const move = { id: 't3', tree: 'spec', path: 'bqc/ui', field: 'parent', action: 'modify', value: null } as Tx

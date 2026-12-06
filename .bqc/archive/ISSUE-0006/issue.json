@@ -3,7 +3,7 @@
   "title": "0.1.0 测试用例绑定（新格式）",
   "component": "bqc",
   "baseVersion": "0.0.10",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/design.md"
   ],

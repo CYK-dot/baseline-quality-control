@@ -2,6 +2,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { Component, Issue } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
+import { effectiveStatus, loadCases, reportCase } from '../core/cases.ts'
 import { parseAddress } from '../core/address.ts'
 import { openIssue, requestClose, submitIssue } from '../core/issue.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs } from '../core/store.ts'
@@ -79,10 +80,37 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
                   dependency: { modify: { fields: { version: 'value 为目标版本' } } },
                 },
               },
+              case: {
+                pathExample: 'case.bqc/escape',
+                actions: {
+                  add: 'spec、title、ref 必填，绑定到规格地址',
+                  delete: 'value 为删除理由',
+                  modify: { fields: { spec: 'value 为新规格地址', title: 'value 为新标题', ref: 'value 为新测试位置' } },
+                },
+                note: '用例状态不在事务里改，用 case_report 刷新',
+              },
             },
           })
         case 'spec_list':
           return text(loadSpecs(root(), String(args.component), String(args.version)))
+        case 'case_list': {
+          const spec = typeof args.spec === 'string' ? args.spec.replace(/^spec\./, '') : undefined
+          const root0 = root()
+          return text(loadCases(root0)
+            .filter(item => !spec || item.spec === spec)
+            .map(item => ({ ...item, address: `case.${item.path}`, ...effectiveStatus(root0, item) })))
+        }
+        case 'case_get': {
+          const wanted = String(args.caseId ?? '').replace(/^case\./, '')
+          const item = loadCases(root()).find(entry => entry.path === wanted)
+          if (!item) return errorText(`用例不存在：${String(args.caseId)}`)
+          return text({ ...item, address: `case.${item.path}`, ...effectiveStatus(root(), item) })
+        }
+        case 'case_report': {
+          const wanted = String(args.caseId ?? '').replace(/^case\./, '')
+          const item = reportCase(root(), wanted, String(args.status ?? ''), typeof args.commit === 'string' ? args.commit : undefined)
+          return text({ ...item, address: `case.${item.path}`, ...effectiveStatus(root(), item) })
+        }
         case 'spec_get': {
           const specs = loadSpecs(root(), String(args.component), String(args.version))
           const wanted = String(args.spec ?? '').replace(/^spec\./, '')

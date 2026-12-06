@@ -1,9 +1,10 @@
 /** 事务：两棵树共用一套寻址，名字为 路径.字段.动作。 */
 import type { Component, Level, Spec } from './model.ts'
+import type { Case } from './cases.ts'
 import { bumpVersion, lastSegment, parentPath, specByPath, stateOf } from './model.ts'
 import { assertName } from './address.ts'
 
-export type TxTree = 'spec' | 'component'
+export type TxTree = 'spec' | 'component' | 'case'
 export type TxAction = 'add' | 'modify' | 'delete'
 
 export interface Tx {
@@ -69,8 +70,13 @@ function repath(specs: Spec[], path: string): void {
 }
 
 /** 提交时校验：未注册的事务、字段、目标与版本规则。 */
-export function validateTxs(txs: readonly Tx[], component: Component, specs: readonly Spec[] = []): void {
-  const list = txs.map(tx => ({ ...tx, path: (tx.path ?? '').replace(/^(?:spec|component)\./, '') }))
+export function validateTxs(
+  txs: readonly Tx[],
+  component: Component,
+  specs: readonly Spec[] = [],
+  cases: readonly Case[] = [],
+): void {
+  const list = txs.map(tx => ({ ...tx, path: (tx.path ?? '').replace(/^(?:spec|component|case)\./, '') }))
   const ids = new Set<string>()
   let versionAdds = 0
   let touchesSpec = false
@@ -85,8 +91,13 @@ export function validateTxs(txs: readonly Tx[], component: Component, specs: rea
   let pendingVersion: string | undefined
   const draft = structuredClone(component) as Component
   const specDraft: Spec[] = structuredClone(specs) as Spec[]
+  const caseDraft: Case[] = structuredClone(cases) as Case[]
 
   for (const tx of list) {
+    if (tx.tree === 'case') {
+      validateCaseTx(caseDraft, tx, specDraft, component)
+      continue
+    }
     if (tx.tree === 'spec') {
       validateSpecTx(specDraft, tx)
       continue
@@ -176,29 +187,95 @@ function validateSpecTx(specs: Spec[], tx: Tx): void {
   throw new Error(`规格不支持字段 ${String(tx.field)}`)
 }
 
+function validateCaseTx(cases: Case[], tx: Tx, specs: readonly Spec[], component: Component): void {
+  if (!tx.path.startsWith(`${component.id}/`)) throw new Error(`用例路径必须以 ${component.id}/ 开头`)
+  assertName(tx.path.slice(component.id.length + 1), '用例')
+  const raw = tx as Record<string, unknown>
+  const specPath = (value: unknown): string => String(value ?? '').replace(/^spec\./, '')
+  const requireSpec = (value: unknown): string => {
+    const path = specPath(value)
+    if (!specByPath(specs, path)) throw new Error(`规格不存在：${path}`)
+    return path
+  }
+
+  if (tx.action === 'add') {
+    if (cases.some(item => item.path === tx.path)) throw new Error(`用例已存在：${tx.path}`)
+    const spec = requireSpec(raw.spec)
+    const title = String(raw.title ?? '')
+    const ref = String(raw.ref ?? '')
+    if (!title) throw new Error('缺少用例标题')
+    if (!ref) throw new Error('缺少测试代码位置')
+    cases.push({ path: tx.path, spec, title, ref, status: 'none' })
+    return
+  }
+
+  const item = cases.find(entry => entry.path === tx.path)
+  if (!item) throw new Error(`用例不存在：${tx.path}`)
+
+  if (tx.action === 'delete') {
+    if (typeof tx.value !== 'string' || !tx.value) throw new Error('删除用例必须给出理由')
+    cases.splice(cases.indexOf(item), 1)
+    return
+  }
+
+  if (tx.field === 'spec') {
+    item.spec = requireSpec(tx.value)
+  } else if (tx.field === 'title') {
+    if (typeof tx.value !== 'string' || !tx.value) throw new Error('修改标题缺少值')
+    item.title = tx.value
+  } else if (tx.field === 'ref') {
+    if (typeof tx.value !== 'string' || !tx.value) throw new Error('修改测试位置缺少值')
+    item.ref = tx.value
+  } else {
+    throw new Error(`用例不支持字段 ${String(tx.field)}`)
+  }
+}
+
 export interface ApplyResult {
   component: Component
   specs: Spec[]
+  cases: Case[]
   version: string
   removed: string[]
   releases: boolean
 }
 
-/** 执行事务，返回新的规格树与版本结果。 */
+/** 执行事务，返回新的规格树、用例与版本结果。 */
 export function applyTxs(
   component: Component,
   specs: readonly Spec[],
+  cases: readonly Case[],
   txs: readonly Tx[],
   readPayload: (relativePath: string) => string,
 ): ApplyResult {
-  const list = txs.map(tx => ({ ...tx, path: (tx.path ?? '').replace(/^(?:spec|component)\./, '') }))
+  const list = txs.map(tx => ({ ...tx, path: (tx.path ?? '').replace(/^(?:spec|component|case)\./, '') }))
   const nextSpecs = structuredClone(specs) as Spec[]
+  const nextCases = structuredClone(cases) as Case[]
   const next = structuredClone(component) as Component
   const removed: string[] = []
   let releases = false
   let version = component.currentVersion
 
   for (const tx of list) {
+    if (tx.tree === 'case') {
+      if (tx.action === 'add') {
+        nextCases.push({
+          path: tx.path,
+          spec: String((tx as Record<string, unknown>).spec ?? '').replace(/^spec\./, ''),
+          title: String((tx as Record<string, unknown>).title ?? ''),
+          ref: String((tx as Record<string, unknown>).ref ?? ''),
+          status: 'none',
+        })
+      } else if (tx.action === 'delete') {
+        nextCases.splice(nextCases.findIndex(item => item.path === tx.path), 1)
+      } else {
+        const item = nextCases.find(entry => entry.path === tx.path)!
+        if (tx.field === 'spec') item.spec = String(tx.value).replace(/^spec\./, '')
+        if (tx.field === 'title') item.title = String(tx.value)
+        if (tx.field === 'ref') item.ref = String(tx.value)
+      }
+      continue
+    }
     if (tx.tree === 'spec') {
       if (tx.action === 'add') {
         const parent = parentPath(tx.path)!
@@ -252,5 +329,5 @@ export function applyTxs(
     next.name = String(tx.value ?? next.name)
   }
 
-  return { component: next, specs: nextSpecs, version, removed, releases }
+  return { component: next, specs: nextSpecs, cases: nextCases, version, removed, releases }
 }
