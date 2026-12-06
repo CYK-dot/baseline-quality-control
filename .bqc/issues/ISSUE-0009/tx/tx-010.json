@@ -5,5 +5,5 @@
   "action": "add",
   "spec": "spec.bqc/issue/withdraw",
   "title": "撤回议题测试",
-  "ref": "tests/cases.test.ts"
+  "ref": "tests/withdraw.test.ts"
 }
