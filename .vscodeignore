@@ -6,6 +6,7 @@ node_modules/**
 .bqc/**
 .dsh/**
 *.vsix
+icon-preview.png
 tsconfig.json
 package-lock.json
 .gitignore
