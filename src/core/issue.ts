@@ -1,6 +1,6 @@
 /** 议题生命周期：创建、提交评审、关闭请求、批准、打回。 */
 import { join } from 'node:path'
-import { rmSync } from 'node:fs'
+import { existsSync, rmSync } from 'node:fs'
 import type { Component, Issue, Level } from './model.ts'
 import type { Tx } from './tx.ts'
 import { reviewTemplate, writeReviewMaterial, writeTransactionFiles } from './review.ts'
@@ -53,6 +53,18 @@ export function submitIssue(root: string, id: string): Issue {
   if (issue.status !== 'editing' && issue.status !== 'pending') {
     throw new Error(`议题状态不允许提交：${issue.status}`)
   }
+
+  const txs = loadTransactions(root, issue)
+  if (txs.length > 0) {
+    const materialPath = join(issueDir(root, issue.id), 'materials', 'review.md')
+    if (!existsSync(materialPath)) throw new Error('缺少评审材料：materials/review.md')
+    const material = readText(materialPath)
+    const missing = txs.filter(tx => !material.includes(`${tx.node}.${tx.action}`))
+    if (missing.length > 0) {
+      throw new Error(`材料与事务不一致，缺少：${missing.map(tx => `${tx.node}.${tx.action}`).join('、')}`)
+    }
+  }
+
   issue.status = 'pending'
   saveIssue(root, issue)
   return issue

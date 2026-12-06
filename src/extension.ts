@@ -1,6 +1,6 @@
 /** 扩展入口：注册三棵树、详情页、命令与 MCP 服务开关。 */
 import * as vscode from 'vscode'
-import { approveClose, rejectClose } from './core/issue.ts'
+import { approveClose, rejectClose, withdrawIssue } from './core/issue.ts'
 import { bqcRoot, listIssues, loadComponents } from './core/store.ts'
 import { activeVersionOf, setActiveVersion } from './core/state.ts'
 import { dshStatus, installToDsh, listProfiles, resolveDshHome, uninstallFromDsh } from './dsh/adapt.ts'
@@ -144,6 +144,23 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         rejectClose(root, id, reason.trim())
         refresh()
         vscode.window.showInformationMessage(`${id} 已打回，状态回到评审中。`)
+      } catch (error) {
+        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
+      }
+    }),
+    vscode.commands.registerCommand('bqc.withdrawIssue', async (node?: { payload?: string }) => {
+      const root = bqc()
+      if (!root || !node?.payload) return
+      try {
+        const id = node.payload
+        const confirm = await vscode.window.showWarningMessage(
+          `撤回 ${id}？撤回是终态，议题会立即归档，无法继续修改。`, { modal: true }, '撤回')
+        if (!confirm) return
+        const reason = await vscode.window.showInputBox({ title: `撤回 ${id}`, prompt: '撤回原因', ignoreFocusOut: true })
+        if (!reason?.trim()) return
+        withdrawIssue(root, id, reason.trim())
+        refresh()
+        vscode.window.showInformationMessage(`${id} 已撤回并归档。`)
       } catch (error) {
         vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
       }

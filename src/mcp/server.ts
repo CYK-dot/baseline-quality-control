@@ -4,7 +4,7 @@ import type { Component, Issue } from '../core/model.ts'
 import type { Tx } from '../core/tx.ts'
 import { stateOf } from '../core/model.ts'
 import { effectiveStatus, loadCases, reportCase } from '../core/cases.ts'
-import { parseAddress } from '../core/address.ts'
+import { parseNode } from '../core/nodes.ts'
 import { openIssue, requestClose, submitIssue } from '../core/issue.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs } from '../core/store.ts'
 import { createIssueCatalog } from './catalog.ts'
@@ -144,10 +144,12 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
 
   const nodeGet = (args: Json): Json => {
     const raw = String(args.address ?? '')
-    if (raw.startsWith('case.')) {
-      const id = raw.slice(5)
-      const item = loadCases(root()).find(entry => entry.id === id)
-      if (!item) return errorText(`用例不存在：${id}`)
+    const ref = parseNode(raw)
+    const depth = Math.max(0, Math.min(2, Number(args.depth ?? 1)))
+
+    if (ref.type === 'case') {
+      const item = loadCases(root()).find(entry => entry.id === ref.path)
+      if (!item) return errorText(`用例不存在：${ref.path}`)
       const effective = effectiveStatus(root(), item)
       return text({
         type: 'case', address: `case.${item.id}`, title: item.title,
@@ -156,55 +158,34 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
         stale: effective.stale,
       })
     }
-    const parsed = parseAddress(raw)
-    const components = loadComponents(root())
-    const component = components.find(item => item.id === parsed.componentId)
-    if (!component) return errorText(`组件不存在：${parsed.componentId}`)
+
+    const componentId = ref.path.split('/')[0]!
+    const component = loadComponents(root()).find(item => item.id === componentId)
+    if (!component) return errorText(`组件不存在：${componentId}`)
     const version = typeof args.version === 'string' ? args.version : component.currentVersion
-    const depth = Math.max(0, Math.min(2, Number(args.depth ?? 1)))
-    const base = `component.${component.id}`
 
-    if (parsed.kind === 'component') {
+    if (ref.type === 'component') {
       return text({
-        tree: 'component', kind: 'component', address: base, version, title: component.name,
-        fields: { currentVersion: component.currentVersion, versionCount: component.versions.length },
-        children: depth === 0 ? [] : component.versions.map(item => ({
-          kind: 'version', address: `${base}.version/${item}`, title: item, status: stateOf(component, item),
-        })),
-        links: { dependencies: `${base}.dependency/…` },
+        type: 'component', address: `component.${component.id}`, title: component.name,
+        fields: {
+          name: component.name,
+          versions: component.versions.map(item => ({ version: item, status: stateOf(component, item) })),
+          'sub-components': component.dependencies.map(dep => `${dep.component}@${dep.version}`),
+        },
       })
     }
 
-    if (parsed.kind === 'version') {
-      if (!component.versions.includes(parsed.id!)) return errorText(`版本不存在：${parsed.id}`)
-      const record = component.versionStates.find(state => state.version === parsed.id)
-      return text({
-        tree: 'component', kind: 'version', address: `${base}.version/${parsed.id}`, version: parsed.id, title: parsed.id,
-        fields: { status: stateOf(component, parsed.id!), commit: record?.commit ?? null, releasedAt: record?.releasedAt ?? null },
-        links: { component: base },
-      })
-    }
+    const specs = loadSpecs(root(), componentId, version)
+    const spec = specs.find(item => item.path === ref.path)
+    if (!spec) return errorText(`规格不存在：${ref.path}`)
+    const children = specs.filter(item => item.parent === spec.path).map(item => item.path)
+    const bound = loadCases(root()).filter(item => item.specs.includes(spec.path)).map(item => `case.${item.id}`)
 
-    if (parsed.kind === 'dependency') {
-      const dependency = component.dependencies.find(item => item.component === parsed.id)
-      if (!dependency) return errorText(`组件引用不存在：${parsed.id}`)
-      return text({
-        tree: 'component', kind: 'dependency', address: `${base}.dependency/${parsed.id}`, version, title: parsed.id,
-        fields: { version: dependency.version },
-        links: { component: base },
-      })
-    }
-
-    const specs = loadSpecs(root(), component.id, version)
-    const spec = specs.find(item => item.path === parsed.path)
-    if (!spec) return errorText(`规格不存在：${parsed.path}`)
     return text({
-      tree: 'spec', kind: 'spec', address: `spec.${spec.path}`, version, title: spec.title,
-      fields: { parent: spec.parent, body: spec.body },
-      children: depth === 0 ? [] : specs.filter(item => item.parent === spec.path).map(item => ({
-        kind: 'spec', address: `spec.${item.path}`, title: item.title,
-      })),
-      links: { parent: spec.parent ? `spec.${spec.parent}` : null },
+      type: 'spec', address: `spec.${spec.path}`, version, title: spec.title,
+      fields: { title: spec.title, body: spec.body, children },
+      children: depth === 0 ? [] : children.map(path => ({ type: 'spec', address: `spec.${path}` })),
+      links: { parent: spec.parent ? `spec.${spec.parent}` : null, cases: bound },
     })
   }
 
