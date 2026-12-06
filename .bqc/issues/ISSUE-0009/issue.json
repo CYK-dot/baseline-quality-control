@@ -3,7 +3,7 @@
   "title": "把现有测试挂到规格",
   "component": "bqc",
   "baseVersion": "0.2.1",
-  "status": "editing",
+  "status": "closing",
   "materials": [
     "materials/review.md"
   ],
@@ -18,5 +18,6 @@
     "tx/tx-008.json",
     "tx/tx-009.json",
     "tx/tx-010.json"
-  ]
+  ],
+  "closeSummary": "按模板生成逐事务评审材料，用例评审要素写入材料；版本递增到 0.2.2。"
 }
