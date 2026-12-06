@@ -234,21 +234,21 @@ vscode主界面分为三栏，最左侧的活动栏、侧边栏，以及编辑�
 { "id": "tx-001", "tree": "spec", "path": "bqc/export/csv", "action": "add", "value": "CSV 导出", "payload": "payloads/tx-001.md" }
 { "id": "tx-002", "tree": "spec", "path": "bqc/export/csv", "field": "body", "action": "modify", "payload": "payloads/tx-002.md" }
 { "id": "tx-003", "tree": "spec", "path": "bqc/export/excel", "action": "delete" }
-{ "id": "tx-004", "tree": "component", "path": "bqc/version/0.1.0", "action": "add", "value": "minor" }
-{ "id": "tx-005", "tree": "component", "path": "bqc/version/0.0.9", "field": "status", "action": "modify", "value": "released" }
-{ "id": "tx-006", "tree": "component", "path": "bqc/dependency/lib-x", "field": "version", "action": "modify", "value": "1.2.0" }
+{ "id": "tx-004", "tree": "component", "path": "bqc.version/0.1.0", "action": "add", "value": "minor" }
+{ "id": "tx-005", "tree": "component", "path": "bqc.version/0.0.9", "field": "status", "action": "modify", "value": "released" }
+{ "id": "tx-006", "tree": "component", "path": "bqc.dependency/lib-x", "field": "version", "action": "modify", "value": "1.2.0" }
 ```
 
 字段：
 
 - `tree`：`spec` 或 `component`
-- `path`：该树内的地址。规格形如 `bqc/export/csv`；组件树形如 `bqc`、`bqc/version/0.0.9`、`bqc/dependency/lib-x`
+- `path`：该树内的地址。规格形如 `bqc/export/csv`；组件树形如 `bqc`、`bqc.version/0.0.9`、`bqc.dependency/lib-x`
 - `action`：`add`、`modify`、`delete`
 - `field`：`modify` 必填。规格支持 `body`、`title`、`parent`；组件支持 `name`、`status`、`version`
 - `value`：新增规格时为标题，版本递增时为级别，其余为字段新值
 - `payload`：正文类内容的文件引用，相对议题目录
 
-事务名由三段拼成，例如 `bqc/export/csv.body.modify`、`bqc/version/0.0.9.status.modify`。
+事务名由 tree 前缀、路径、字段与动作拼成，例如 `spec.bqc/export/csv.body.modify`、`component.bqc.version/0.0.9.status.modify`。
 
 校验：未注册的 `tree`、`field`、`action` 直接拒绝；旧格式事务拒绝执行；每个议题恰好一次版本递增；含规格变更时只有 0.0.x 允许 patch。
 

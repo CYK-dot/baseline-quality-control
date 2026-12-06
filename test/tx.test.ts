@@ -25,14 +25,14 @@ const payload = (files: Record<string, string>) => (rel: string) => {
 }
 
 test('事务名称按 路径.字段.动作 生成', () => {
-  assert.equal(txName({ id: 'a', tree: 'spec', path: 'bqc/ui', field: 'body', action: 'modify' }), 'bqc/ui.body.modify')
-  assert.equal(txName({ id: 'b', tree: 'spec', path: 'bqc/ui', action: 'delete' }), 'bqc/ui.delete')
+  assert.equal(txName({ id: 'a', tree: 'spec', path: 'bqc/ui', field: 'body', action: 'modify' }), 'spec.bqc/ui.body.modify')
+  assert.equal(txName({ id: 'b', tree: 'spec', path: 'bqc/ui', action: 'delete' }), 'spec.bqc/ui.delete')
 })
 
 test('短标签省略组件前缀', () => {
   assert.equal(txLabel({ id: 'a', tree: 'spec', path: 'bqc/tx/spec', field: 'body', action: 'modify' }).label, '修改 tx/spec')
-  assert.equal(txLabel({ id: 'b', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' }).label, '递增版本 0.0.9')
-  assert.equal(txLabel({ id: 'c', tree: 'component', path: 'bqc/version/0.0.9', field: 'status', action: 'modify', value: 'released' }).label, '修改版本 0.0.9 状态')
+  assert.equal(txLabel({ id: 'b', tree: 'component', path: 'bqc.version/0.0.9', action: 'add', value: 'patch' }).label, '递增版本 0.0.9')
+  assert.equal(txLabel({ id: 'c', tree: 'component', path: 'bqc.version/0.0.9', field: 'status', action: 'modify', value: 'released' }).label, '修改版本 0.0.9 状态')
 })
 
 test('规格新增、改正文、移动与删除', () => {
@@ -45,37 +45,37 @@ test('规格新增、改正文、移动与删除', () => {
   assert.equal(modified.specs.find(s => s.path === 'bqc/ui')?.body, 'new')
 
   const move = { id: 't3', tree: 'spec', path: 'bqc/ui', field: 'parent', action: 'modify', value: null } as Tx
-  assert.throws(() => validateTxs([move, { id: 't4', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' } as Tx], component, tree), /根级/)
+  assert.throws(() => validateTxs([move, { id: 't4', tree: 'component', path: 'bqc.version/0.0.9', action: 'add', value: 'patch' } as Tx], component, tree), /根级/)
 })
 
 test('删除含子规格被拒绝', () => {
   const del = { id: 't1', tree: 'spec', path: 'bqc/ui', action: 'delete' } as Tx
-  assert.throws(() => validateTxs([del, { id: 't2', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' } as Tx], component, tree), /子规格/)
+  assert.throws(() => validateTxs([del, { id: 't2', tree: 'component', path: 'bqc.version/0.0.9', action: 'add', value: 'patch' } as Tx], component, tree), /子规格/)
 })
 
 test('版本递增要求版本号与级别一致', () => {
-  const wrong = { id: 't1', tree: 'component', path: 'bqc/version/0.1.0', action: 'add', value: 'patch' } as Tx
+  const wrong = { id: 't1', tree: 'component', path: 'bqc.version/0.1.0', action: 'add', value: 'patch' } as Tx
   assert.throws(() => validateTxs([wrong], component), /应为 0\.0\.9/)
-  const right = { id: 't2', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' } as Tx
+  const right = { id: 't2', tree: 'component', path: 'bqc.version/0.0.9', action: 'add', value: 'patch' } as Tx
   assert.doesNotThrow(() => validateTxs([right], component))
 })
 
 test('版本状态与删除规则', () => {
-  const release = { id: 't1', tree: 'component', path: 'bqc/version/0.0.7', field: 'status', action: 'modify', value: 'released' } as Tx
-  const bump = { id: 't2', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' } as Tx
+  const release = { id: 't1', tree: 'component', path: 'bqc.version/0.0.7', field: 'status', action: 'modify', value: 'released' } as Tx
+  const bump = { id: 't2', tree: 'component', path: 'bqc.version/0.0.9', action: 'add', value: 'patch' } as Tx
   assert.doesNotThrow(() => validateTxs([release, bump], component))
 
-  const delCurrent = { id: 't3', tree: 'component', path: 'bqc/version/0.0.8', action: 'delete' } as Tx
+  const delCurrent = { id: 't3', tree: 'component', path: 'bqc.version/0.0.8', action: 'delete' } as Tx
   assert.throws(() => validateTxs([delCurrent, bump], component), /当前版本/)
 
   const released: Component = { ...component, versionStates: [{ version: '0.0.7', status: 'released' }] }
-  const delReleased = { id: 't4', tree: 'component', path: 'bqc/version/0.0.7', action: 'delete' } as Tx
+  const delReleased = { id: 't4', tree: 'component', path: 'bqc.version/0.0.7', action: 'delete' } as Tx
   assert.throws(() => validateTxs([delReleased, bump], released), /已发行/)
 })
 
 test('未知字段与旧格式事务被拒绝', () => {
   const unknownField = { id: 't1', tree: 'spec', path: 'bqc/ui', field: 'color', action: 'modify', value: 'red' } as Tx
-  assert.throws(() => validateTxs([unknownField, { id: 't2', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' } as Tx], component, tree), /不支持字段/)
+  assert.throws(() => validateTxs([unknownField, { id: 't2', tree: 'component', path: 'bqc.version/0.0.9', action: 'add', value: 'patch' } as Tx], component, tree), /不支持字段/)
 
   const legacy = { id: 't3', type: 'spec.delete', specId: 's' } as unknown as Tx
   assert.throws(() => validateTxs([legacy], component), /旧格式/)
@@ -93,7 +93,7 @@ test('议题从创建到批准，规格与版本一起落地', () => {
   writeFileSync(join(root, 'issues', issue.id, 'tx', 'tx-001.json'),
     JSON.stringify({ id: 'tx-001', tree: 'spec', path: 'bqc/ui/history', action: 'add', value: '历史', payload: 'payloads/a.md' }), 'utf8')
   writeFileSync(join(root, 'issues', issue.id, 'tx', 'tx-002.json'),
-    JSON.stringify({ id: 'tx-002', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' }), 'utf8')
+    JSON.stringify({ id: 'tx-002', tree: 'component', path: 'bqc.version/0.0.9', action: 'add', value: 'patch' }), 'utf8')
 
   submitIssue(root, issue.id)
   requestClose(root, issue.id, '完成')

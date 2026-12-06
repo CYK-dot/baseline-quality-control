@@ -23,12 +23,12 @@ const ACTIONS = { add: '新增', modify: '修改', delete: '删除' } as const
 /** 议题树与面板用的短标签：中文动作 + 省略组件前缀的路径。 */
 export function txLabel(tx: Tx): { label: string; detail: string } {
   if (tx.type && !tx.action) return { label: tx.type, detail: '旧格式' }
-  const version = /^[^/]+\/version\/(.+)$/.exec(tx.path)
+  const version = /^[^.]+\.version\/(.+)$/.exec(tx.path)
   if (tx.tree === 'component') {
     if (version && tx.action === 'add') return { label: `递增版本 ${version[1]}`, detail: String(tx.value ?? '') }
     if (version && tx.action === 'delete') return { label: `删除版本 ${version[1]}`, detail: '' }
     if (version && tx.field === 'status') return { label: `修改版本 ${version[1]} 状态`, detail: String(tx.value ?? '') }
-    const dependency = /^[^/]+\/dependency\/(.+)$/.exec(tx.path)
+    const dependency = /^[^.]+\.dependency\/(.+)$/.exec(tx.path)
     if (dependency) return { label: `修改引用 ${dependency[1]}`, detail: `→ ${String(tx.value ?? '')}` }
     return { label: `${ACTIONS[tx.action]}组件`, detail: tx.field ?? '' }
   }
@@ -39,7 +39,7 @@ export function txLabel(tx: Tx): { label: string; detail: string } {
 /** 事务的可读名称：路径.字段.动作，例如 bqc/ui/release.body.modify。 */
 export function txName(tx: Tx): string {
   if (tx.type && !tx.action) return tx.type
-  return [tx.path, tx.field, tx.action].filter(Boolean).join('.')
+  return [tx.tree, tx.path, tx.field, tx.action].filter(Boolean).join('.')
 }
 
 function isLegacy(tx: Tx): boolean {
@@ -48,10 +48,12 @@ function isLegacy(tx: Tx): boolean {
 
 function splitComponentPath(component: Component, path: string): { node: 'component' | 'version' | 'dependency'; id?: string } {
   if (path === component.id) return { node: 'component' }
-  const rest = path.startsWith(`${component.id}/`) ? path.slice(component.id.length + 1) : ''
-  const [kind, id] = rest.split('/')
-  if (kind === 'version' && id) return { node: 'version', id }
-  if (kind === 'dependency' && id) return { node: 'dependency', id }
+  const match = /^([^.]+)\.(version|dependency)\/(.+)$/.exec(path)
+  if (!match || match[1] !== component.id) throw new Error(`组件树路径无效：${path}`)
+  const kind = match[2]
+  const id = match[3]
+  if (kind === 'version') return { node: 'version', id }
+  if (kind === 'dependency') return { node: 'dependency', id }
   throw new Error(`组件树路径无效：${path}`)
 }
 
@@ -86,9 +88,9 @@ export function validateTxs(txs: readonly Tx[], component: Component, specs: rea
       validateSpecTx(specDraft, tx)
       continue
     }
-    if (tx.action === 'add' && tx.path.startsWith(`${component.id}/version/`)) {
+    if (tx.action === 'add' && tx.path.startsWith(`${component.id}.version/`)) {
       versionAdds += 1
-      const target = tx.path.slice(`${component.id}/version/`.length)
+      const target = tx.path.slice(`${component.id}.version/`.length)
       const level = String(tx.value ?? '')
       if (!['major', 'minor', 'patch'].includes(level)) throw new Error(`未知递增级别：${level}`)
       const expected = bumpVersion(component.currentVersion, level as Level)
@@ -218,8 +220,8 @@ export function applyTxs(
       continue
     }
 
-    if (tx.action === 'add' && tx.path.includes('/version/')) {
-      version = tx.path.slice(`${component.id}/version/`.length)
+    if (tx.action === 'add' && tx.path.includes('.version/')) {
+      version = tx.path.slice(`${component.id}.version/`.length)
       next.currentVersion = version
       next.versions = [...new Set([...next.versions, version])].sort()
       continue

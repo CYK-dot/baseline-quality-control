@@ -15,7 +15,7 @@ test('议题关闭后进入归档，仍可按 id 追溯', () => {
 
   const issue = openIssue(root, { title: '归档验证', component: 'bqc' })
   writeFileSync(join(root, 'issues', issue.id, 'tx', 'tx-001.json'),
-    JSON.stringify({ id: 'tx-001', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' }), 'utf8')
+    JSON.stringify({ id: 'tx-001', tree: 'component', path: 'bqc.version/0.0.9', action: 'add', value: 'patch' }), 'utf8')
   submitIssue(root, issue.id)
   requestClose(root, issue.id, '收尾')
   approveClose(root, issue.id)
