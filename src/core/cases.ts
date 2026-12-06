@@ -1,20 +1,16 @@
-/** 测试用例：绑定到规格地址，状态绑定提交。 */
-import { headCommit } from './git.ts'
+/** 测试用例：平铺的黑盒契约，可绑定多个规格。 */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { headCommit } from './git.ts'
 
 export type CaseStatus = 'none' | 'implemented' | 'passing' | 'failing'
 
 export interface Case {
-  /** 组件内唯一，形如 bqc/escape */
-  path: string
-  /** 绑定到的规格地址 */
-  spec: string
+  id: string
   title: string
-  /** 测试代码位置，如 tests/export_test.ts::escapes */
   ref: string
+  specs: string[]
   status: CaseStatus
-  /** 最近一次通过的提交 */
   commit?: string
   verifiedAt?: string
 }
@@ -26,40 +22,47 @@ export function parseCaseStatus(value: string): CaseStatus {
   return value as CaseStatus
 }
 
-export function caseFile(root: string): string {
+function file(root: string): string {
   return join(root, 'cases.json')
 }
 
 export function loadCases(root: string): Case[] {
-  if (!existsSync(caseFile(root))) return []
+  if (!existsSync(file(root))) return []
   try {
-    const parsed = JSON.parse(readFileSync(caseFile(root), 'utf8')) as { cases?: Case[] }
-    return parsed.cases ?? []
+    const parsed = JSON.parse(readFileSync(file(root), 'utf8')) as { cases?: Case[] }
+    return (parsed.cases ?? []).map(item => ({
+      id: item.id,
+      title: item.title,
+      ref: item.ref,
+      specs: Array.isArray(item.specs) ? item.specs : [],
+      status: item.status ?? 'none',
+      ...(item.commit ? { commit: item.commit } : {}),
+      ...(item.verifiedAt ? { verifiedAt: item.verifiedAt } : {}),
+    }))
   } catch {
     return []
   }
 }
 
 export function saveCases(root: string, cases: Case[]): void {
-  writeFileSync(caseFile(root), `${JSON.stringify({ cases }, null, 2)}\n`, 'utf8')
+  writeFileSync(file(root), `${JSON.stringify({ cases }, null, 2)}\n`, 'utf8')
 }
 
-/** 状态绑定提交：提交变了，通过或失败都退回未验证。 */
+/** 通过或失败绑定提交，提交变化后视为过期。 */
 export function effectiveStatus(root: string, item: Case): { status: CaseStatus; stale: boolean } {
   if (item.status !== 'passing' && item.status !== 'failing') return { status: item.status, stale: false }
   if (!item.commit) return { status: 'implemented', stale: true }
   try {
-    const head = headCommit(root)
-    return head === item.commit ? { status: item.status, stale: false } : { status: 'implemented', stale: true }
+    return headCommit(root) === item.commit ? { status: item.status, stale: false } : { status: 'implemented', stale: true }
   } catch {
     return { status: 'implemented', stale: true }
   }
 }
 
-export function reportCase(root: string, path: string, status: string, commit?: string): Case {
+export function reportCase(root: string, id: string, status: string, commit?: string): Case {
   const cases = loadCases(root)
-  const item = cases.find(entry => entry.path === path)
-  if (!item) throw new Error(`用例不存在：${path}`)
+  const item = cases.find(entry => entry.id === id)
+  if (!item) throw new Error(`用例不存在：${id}`)
   const next = parseCaseStatus(status)
   if (next === 'passing' || next === 'failing') {
     const sha = commit ?? (() => {
@@ -79,4 +82,9 @@ export function reportCase(root: string, path: string, status: string, commit?: 
   }
   saveCases(root, cases)
   return item
+}
+
+/** 多规格绑定属于上帝用例坏味道，界面据此提示。 */
+export function isGodCase(item: Case): boolean {
+  return item.specs.length > 1
 }

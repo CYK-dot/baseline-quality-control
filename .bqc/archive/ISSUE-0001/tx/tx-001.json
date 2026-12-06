@@ -1,8 +1,0 @@
-{
-  "id": "tx-001",
-  "type": "spec.add",
-  "specId": "case",
-  "parent": "bqc",
-  "target": "bqc/case",
-  "payload": "payloads/case.md"
-}

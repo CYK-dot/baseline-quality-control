@@ -1,8 +1,0 @@
-{
-  "id": "tx-006",
-  "tree": "spec",
-  "path": "bqc/ui/component-detail",
-  "field": "body",
-  "action": "modify",
-  "payload": "payloads/component-detail.md"
-}

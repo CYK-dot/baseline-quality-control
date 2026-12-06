@@ -1,8 +1,0 @@
-{
-  "id": "tx-006",
-  "tree": "spec",
-  "path": "bqc/api/mcp-case",
-  "action": "add",
-  "value": "用例接口",
-  "payload": "payloads/api-mcp-case.md"
-}

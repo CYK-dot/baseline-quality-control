@@ -1,8 +1,0 @@
-{
-  "id": "tx-003",
-  "tree": "spec",
-  "path": "spec.bqc/ui/case-detail",
-  "action": "add",
-  "value": "用例详情面板",
-  "payload": "payloads/case-detail.md"
-}

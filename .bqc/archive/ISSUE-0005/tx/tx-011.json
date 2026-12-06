@@ -1,8 +1,0 @@
-{
-  "id": "tx-011",
-  "tree": "spec",
-  "path": "bqc/ui/version-switch",
-  "action": "add",
-  "value": "切换活跃版本",
-  "payload": "payloads/version-switch.md"
-}

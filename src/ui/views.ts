@@ -3,12 +3,14 @@ import * as vscode from 'vscode'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
 import { activeVersionOf } from '../core/state.ts'
-import { loadCases } from '../core/cases.ts'
+import { effectiveStatus, isGodCase, loadCases } from '../core/cases.ts'
+
+const CASE_LABELS = { none: '未实现', implemented: '已实现', passing: '通过', failing: '失败' } as const
 
 function trackedSpecs(root: string): Set<string> {
-  return new Set(loadCases(root).map(item => item.spec))
+  return new Set(loadCases(root).flatMap(item => item.specs))
 }
-import { txLabel } from '../core/tx.ts'
+
 import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions } from '../core/store.ts'
 
 const LABELS: Record<Issue['status'], string> = {
@@ -25,7 +27,7 @@ const labelOf = (status: keyof typeof VERSION_LABELS): string => VERSION_LABELS[
 export class BqcNode extends vscode.TreeItem {
   constructor(
     label: string,
-    readonly kind: 'component' | 'version' | 'spec' | 'issue' | 'tx',
+    readonly kind: 'component' | 'version' | 'spec' | 'case' | 'issue' | 'tx',
     readonly payload: string,
     collapsible = vscode.TreeItemCollapsibleState.None,
   ) {
@@ -114,6 +116,29 @@ export class SpecTree extends RefreshableTree {
   }
 }
 
+export class CaseList extends RefreshableTree {
+  getTreeItem(element: BqcNode): vscode.TreeItem {
+    if (element.kind === 'case') {
+      const root = this.root()
+      const item = root ? loadCases(root).find(entry => entry.id === element.payload) : undefined
+      if (root && item) {
+        const effective = effectiveStatus(root, item)
+        const label = effective.stale ? '已过期' : CASE_LABELS[effective.status]
+        element.description = isGodCase(item) ? `${label} · 多规格` : label
+      }
+    }
+    return element
+  }
+
+  protected children(): BqcNode[] {
+    const root = this.root()
+    if (!root) return []
+    return loadCases(root)
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map(item => new BqcNode(item.title, 'case', item.id))
+  }
+}
+
 export class IssueTree extends RefreshableTree {
   getTreeItem(element: BqcNode): vscode.TreeItem {
     if (element.kind === 'issue') {
@@ -136,9 +161,8 @@ export class IssueTree extends RefreshableTree {
     if (element.kind !== 'issue') return []
     const issue = loadIssue(root, element.payload)
     return loadTransactions(root, issue).map(tx => {
-      const info = txLabel(tx)
-      const node = new BqcNode(info.label, 'tx', `${issue.id}|${tx.id}`)
-      node.description = info.detail || tx.id
+      const node = new BqcNode(`${tx.node}.${tx.action}`, 'tx', `${issue.id}|${tx.id}`)
+      node.description = tx.id
       return node
     })
   }

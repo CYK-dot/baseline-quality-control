@@ -1,8 +1,0 @@
-{
-  "id": "tx-005",
-  "tree": "spec",
-  "path": "bqc/case/stale",
-  "action": "add",
-  "value": "用例状态失效",
-  "payload": "payloads/case-stale.md"
-}

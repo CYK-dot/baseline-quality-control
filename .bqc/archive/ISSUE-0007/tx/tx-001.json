@@ -1,8 +1,0 @@
-{
-  "id": "tx-001",
-  "tree": "spec",
-  "path": "spec.bqc/tx/address",
-  "field": "body",
-  "action": "modify",
-  "payload": "payloads/address.md"
-}

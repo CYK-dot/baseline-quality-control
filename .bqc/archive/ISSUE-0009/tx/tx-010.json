@@ -1,9 +1,0 @@
-{
-  "id": "tx-010",
-  "tree": "case",
-  "path": "case.bqc/withdraw-suite",
-  "action": "add",
-  "spec": "spec.bqc/issue/withdraw",
-  "title": "撤回议题测试",
-  "ref": "tests/withdraw.test.ts"
-}

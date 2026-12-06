@@ -1,8 +1,0 @@
-{
-  "id": "tx-004",
-  "tree": "spec",
-  "path": "bqc/api/node-get",
-  "action": "add",
-  "value": "通用节点查询",
-  "payload": "payloads/node-get.md"
-}

@@ -1,9 +1,0 @@
-{
-  "id": "tx-004",
-  "tree": "case",
-  "path": "case.bqc/address-suite",
-  "action": "add",
-  "spec": "spec.bqc/tx/address",
-  "title": "地址解析测试",
-  "ref": "tests/address.test.ts"
-}

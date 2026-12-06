@@ -1,9 +1,0 @@
-{
-  "id": "tx-003",
-  "tree": "case",
-  "path": "case.bqc/case-suite",
-  "action": "add",
-  "spec": "spec.bqc/case",
-  "title": "用例功能测试",
-  "ref": "tests/cases.test.ts"
-}

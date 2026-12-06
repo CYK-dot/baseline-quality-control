@@ -4,7 +4,7 @@ import { rmSync } from 'node:fs'
 import type { Component, Issue, Level } from './model.ts'
 import type { Tx } from './tx.ts'
 import { reviewTemplate, writeReviewMaterial, writeTransactionFiles } from './review.ts'
-import { applyTxs, validateTxs } from './tx.ts'
+import { validateAndApply } from './tx.ts'
 import { headCommit } from './git.ts'
 import { loadCases, saveCases } from './cases.ts'
 import {
@@ -65,7 +65,7 @@ export function requestClose(root: string, id: string, summary: string): Issue {
   }
   const txs = loadTransactions(root, issue)
   const component = requireComponent(loadComponents(root), issue.component)
-  validateTxs(txs, component, loadSpecs(root, component.id, component.currentVersion), loadCases(root))
+  validateAndApply(txs, { component, specs: loadSpecs(root, component.id, component.currentVersion), cases: loadCases(root) }, component.currentVersion)
   issue.status = 'closing'
   issue.closeSummary = summary
   delete issue.rejection
@@ -105,10 +105,10 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
   const txs = loadTransactions(root, issue) as unknown as Tx[]
   const specs = loadSpecs(root, component.id, component.currentVersion)
   const cases = loadCases(root)
-  const result = applyTxs(component, specs, cases, txs, rel => issueFileContent(root, issue, rel))
-  const next = result.component
+  const result = validateAndApply(txs, { component, specs, cases }, component.currentVersion)
+  const next = result.draft.component
 
-  if (result.releases) {
+  if (next.versionStates.some(state => state.status === 'released' && !state.commit)) {
     const commit = headCommit(root)
     const releasedAt = new Date().toISOString()
     next.versionStates = next.versionStates.map(state =>
@@ -116,11 +116,8 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
   }
 
   saveComponents(root, components.map(item => (item.id === next.id ? next : item)))
-  saveSpecs(root, component.id, result.version, result.specs)
-  saveCases(root, result.cases)
-  for (const dropped of result.removed) {
-    rmSync(join(root, 'specs', component.id, `${dropped}.json`), { force: true })
-  }
+  saveSpecs(root, component.id, result.version, result.draft.specs)
+  saveCases(root, result.draft.cases)
 
   issue.status = 'resolved'
   archiveIssue(root, issue)

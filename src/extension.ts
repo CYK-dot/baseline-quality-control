@@ -5,7 +5,7 @@ import { bqcRoot, listIssues, loadComponents } from './core/store.ts'
 import { activeVersionOf, setActiveVersion } from './core/state.ts'
 import { dshStatus, installToDsh, listProfiles, resolveDshHome, uninstallFromDsh } from './dsh/adapt.ts'
 import { startMcp, type McpHandle } from './mcp/server.ts'
-import { ComponentTree, IssueTree, SpecTree } from './ui/views.ts'
+import { CaseList, ComponentTree, IssueTree, SpecTree } from './ui/views.ts'
 import { DetailPanels, type DetailState } from './ui/panel.ts'
 
 function workspaceRoot(): string | undefined {
@@ -21,10 +21,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const componentTree = new ComponentTree(bqc)
   const specTree = new SpecTree(bqc)
   const issueTree = new IssueTree(bqc)
+  const caseList = new CaseList(bqc)
   const refresh = (): void => {
     componentTree.refresh()
     specTree.refresh()
     issueTree.refresh()
+    caseList.refresh()
     updateStatus()
   }
 
@@ -32,6 +34,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.window.registerTreeDataProvider('bqc.components', componentTree),
     vscode.window.registerTreeDataProvider('bqc.specs', specTree),
     vscode.window.registerTreeDataProvider('bqc.issues', issueTree),
+    vscode.window.registerTreeDataProvider('bqc.cases', caseList),
   )
   const panels = new DetailPanels(bqc, () => refresh())
 
@@ -235,6 +238,7 @@ export async function deactivate(): Promise<void> {
 
 function stateOf(node: { kind: string; payload: string }): DetailState {
   if (node.kind === 'spec') return { kind: 'spec', key: node.payload }
+  if (node.kind === 'case') return { kind: 'case', key: node.payload }
   if (node.kind === 'issue' || node.kind === 'tx') return { kind: 'issue', key: node.payload.split('|')[0]! }
   return { kind: 'component', key: node.payload }
 }

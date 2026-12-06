@@ -1,8 +1,0 @@
-{
-  "id": "tx-008",
-  "tree": "spec",
-  "path": "spec.bqc/issue/withdraw",
-  "action": "add",
-  "value": "撤回议题",
-  "payload": "payloads/withdraw.md"
-}

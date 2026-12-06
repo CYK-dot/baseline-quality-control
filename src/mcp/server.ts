@@ -98,20 +98,22 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
           const spec = typeof args.spec === 'string' ? args.spec.replace(/^spec\./, '') : undefined
           const root0 = root()
           return text(loadCases(root0)
-            .filter(item => !spec || item.spec === spec)
-            .map(item => ({ ...item, address: `case.${item.path}`, ...effectiveStatus(root0, item) })))
+            .filter(item => !spec || item.specs.includes(spec))
+            .map(item => ({ ...item, address: `case.${item.id}`, ...effectiveStatus(root0, item) })))
         }
         case 'case_get': {
           const wanted = String(args.caseId ?? '').replace(/^case\./, '')
-          const item = loadCases(root()).find(entry => entry.path === wanted)
+          const item = loadCases(root()).find(entry => entry.id === wanted)
           if (!item) return errorText(`用例不存在：${String(args.caseId)}`)
-          return text({ ...item, address: `case.${item.path}`, ...effectiveStatus(root(), item) })
+          return text({ ...item, address: `case.${item.id}`, ...effectiveStatus(root(), item) })
         }
         case 'case_report': {
           const wanted = String(args.caseId ?? '').replace(/^case\./, '')
           const item = reportCase(root(), wanted, String(args.status ?? ''), typeof args.commit === 'string' ? args.commit : undefined)
-          return text({ ...item, address: `case.${item.path}`, ...effectiveStatus(root(), item) })
+          return text({ ...item, address: `case.${item.id}`, ...effectiveStatus(root(), item) })
         }
+        case 'spec_list':
+          return text(loadSpecs(root(), String(args.component), String(args.version)))
         case 'spec_get': {
           const specs = loadSpecs(root(), String(args.component), String(args.version))
           const wanted = String(args.spec ?? '').replace(/^spec\./, '')
@@ -205,7 +207,7 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
       return ok(request.id, {
         protocolVersion: requested,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'bqc', version: '0.2.2' },
+        serverInfo: { name: 'bqc', version: '1.0.0' },
       })
     }
     if (request.method === 'ping') return ok(request.id, {})

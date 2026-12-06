@@ -1,8 +1,0 @@
-{
-  "id": "tx-003",
-  "tree": "spec",
-  "path": "bqc/case/lifecycle",
-  "action": "add",
-  "value": "用例生命周期",
-  "payload": "payloads/case-lifecycle.md"
-}

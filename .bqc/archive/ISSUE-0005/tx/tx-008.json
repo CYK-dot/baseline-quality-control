@@ -1,8 +1,0 @@
-{
-  "id": "tx-008",
-  "tree": "spec",
-  "path": "bqc/ui/tree-activation",
-  "action": "add",
-  "value": "树节点单击打开详情",
-  "payload": "payloads/tree-activation.md"
-}

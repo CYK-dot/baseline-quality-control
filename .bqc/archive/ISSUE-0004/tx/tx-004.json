@@ -1,8 +1,0 @@
-{
-  "id": "tx-004",
-  "tree": "spec",
-  "path": "bqc/tx/version-status",
-  "field": "body",
-  "action": "modify",
-  "payload": "payloads/version-status.md"
-}
