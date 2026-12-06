@@ -3,7 +3,7 @@
   "title": "登记用例：补齐引擎、模板与存储覆盖",
   "component": "bqc",
   "baseVersion": "1.0.0",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/review.md"
   ],

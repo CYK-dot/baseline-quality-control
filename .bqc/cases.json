@@ -3,7 +3,7 @@
     {
       "id": "tx-suite",
       "title": "事务引擎测试",
-      "ref": "tests/tx.test.ts",
+      "ref": "tests/engine.test.ts",
       "specs": [
         "bqc/tx/action"
       ],
@@ -12,7 +12,7 @@
     {
       "id": "case-suite",
       "title": "用例功能测试",
-      "ref": "tests/cases.test.ts",
+      "ref": "tests/engine.test.ts",
       "specs": [
         "bqc/tx/case-status"
       ],
@@ -46,24 +46,6 @@
       "status": "implemented"
     },
     {
-      "id": "mcp-suite",
-      "title": "MCP 读取测试",
-      "ref": "tests/mcp.test.ts",
-      "specs": [
-        "bqc/api/mcp-read"
-      ],
-      "status": "implemented"
-    },
-    {
-      "id": "archive-suite",
-      "title": "议题归档测试",
-      "ref": "tests/archive.test.ts",
-      "specs": [
-        "bqc/issue/archive"
-      ],
-      "status": "implemented"
-    },
-    {
       "id": "issue-id",
       "title": "议题编号测试",
       "ref": "tests/issue-id.test.ts",
@@ -78,6 +60,78 @@
       "ref": "tests/withdraw.test.ts",
       "specs": [
         "bqc/issue/withdraw"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "create-node",
+      "title": "新增节点需要两条事务",
+      "ref": "tests/engine.test.ts",
+      "specs": [
+        "bqc/tx/create-node"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "delete-node",
+      "title": "删除节点约束",
+      "ref": "tests/engine.test.ts",
+      "specs": [
+        "bqc/tx/delete-node"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "validate-shapes",
+      "title": "两段校验拒绝非法形状",
+      "ref": "tests/engine.test.ts",
+      "specs": [
+        "bqc/tx/validate"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "version-current",
+      "title": "当前版本取最高 SemVer",
+      "ref": "tests/engine.test.ts",
+      "specs": [
+        "bqc/tx/version-current"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "template-match",
+      "title": "评审模板按类型与动作匹配",
+      "ref": "tests/templates.test.ts",
+      "specs": [
+        "bqc/review/template"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "material-consistency",
+      "title": "材料必须覆盖全部事务",
+      "ref": "tests/material.test.ts",
+      "specs": [
+        "bqc/review/material"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "dsh-install",
+      "title": "DSH 安装与卸载",
+      "ref": "tests/dsh.test.ts",
+      "specs": [
+        "bqc/skill/dsh"
+      ],
+      "status": "implemented"
+    },
+    {
+      "id": "active-version",
+      "title": "活跃版本持久化与回退",
+      "ref": "tests/state.test.ts",
+      "specs": [
+        "bqc/store/state"
       ],
       "status": "implemented"
     }
