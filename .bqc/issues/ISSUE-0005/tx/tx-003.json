@@ -1,0 +1,9 @@
+{
+  "action": "modify",
+  "fields": {
+    "body": "承诺所有 MCP 工具都接受可选的 workspace 参数，值必须是 VS Code 当前打开的工作区绝对路径；传入其他路径时报错并返回绑定路径，避免 AI 读到别的项目。提供 workspace_info 返回绑定工作区、组件与版本。",
+    "title": "工作区绑定"
+  },
+  "id": "tx-003",
+  "node": "spec.bqc/api/workspace-binding"
+}

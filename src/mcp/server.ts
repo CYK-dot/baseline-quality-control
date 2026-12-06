@@ -1,5 +1,6 @@
 /** MCP 服务：无会话 JSON-RPC over HTTP，进程重启不影响已连接客户端。 */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { resolve } from 'node:path'
 import type { Component, Issue } from '../core/model.ts'
 import type { Tx } from '../core/tx.ts'
 import { stateOf } from '../core/model.ts'
@@ -42,16 +43,37 @@ function errorText(error: unknown): Json {
 }
 
 export async function startMcp(getRoot: () => string | undefined, port: number): Promise<McpHandle> {
-  const root = (): string => {
+  const defaultRoot = (): string => {
     const value = getRoot()
     if (!value) throw new Error('未打开 BQC 工作区')
     return value
   }
-  const catalog = createIssueCatalog()
+  const catalog = createIssueCatalog() as unknown as { name: string; description: string; inputSchema: { properties?: Record<string, unknown> } }[]
+  catalog.push({ name: 'workspace_info', description: '返回当前绑定的工作区与组件版本', inputSchema: { properties: {} } })
+  for (const tool of catalog) {
+    tool.inputSchema.properties = tool.inputSchema.properties ?? {}
+    tool.inputSchema.properties.workspace = { type: 'string', description: '工作区绝对路径，必须与 VS Code 打开的目录一致' }
+  }
+
+  const resolveRoot = (workspace: unknown): string => {
+    const bound = defaultRoot()
+    if (typeof workspace !== 'string' || !workspace.trim()) return bound
+    const normalize = (value: string): string => resolve(value).replace(/[\\\\/]+$/, '').toLowerCase()
+    if (normalize(workspace) !== normalize(bound)) {
+      throw new Error(`该 BQC 服务只服务工作区 ${bound}；${workspace} 未在 VS Code 中打开`)
+    }
+    return bound
+  }
 
   const call = async (name: string, args: Json): Promise<Json> => {
     try {
+      const root = (): string => resolveRoot(args.workspace)
       switch (name) {
+        case 'workspace_info': {
+          const base = root()
+          const component = loadComponents(base)[0]
+          return text({ workspace: base, component: component?.id ?? null, version: component?.currentVersion ?? null })
+        }
         case 'component_list':
           return text(loadComponents(root()).map(withAddresses))
         case 'component_get': {
@@ -61,7 +83,7 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
           return text({ ...withAddresses(component), version, specs: loadSpecs(root(), component.id, version) })
         }
         case 'node_get':
-          return nodeGet(args)
+          return nodeGet(args, root)
         case 'tx_catalog':
           return text({
             model: '节点.动作，动作只有 modify 与 delete；modify 可一次改 1~多个字段，多值字段整体替换',
@@ -142,7 +164,7 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
     }
   }
 
-  const nodeGet = (args: Json): Json => {
+  const nodeGet = (args: Json, root: () => string): Json => {
     const raw = String(args.address ?? '')
     const ref = parseNode(raw)
     const depth = Math.max(0, Math.min(2, Number(args.depth ?? 1)))
@@ -195,7 +217,7 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
       return ok(request.id, {
         protocolVersion: requested,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'bqc', version: '1.2.0' },
+        serverInfo: { name: 'bqc', version: '1.3.0' },
       })
     }
     if (request.method === 'ping') return ok(request.id, {})

@@ -1,0 +1,16 @@
+{
+  "id": "ISSUE-0005",
+  "title": "MCP 工具增加工作区参数与绑定查询",
+  "component": "bqc",
+  "baseVersion": "1.2.0",
+  "status": "closing",
+  "materials": [
+    "materials/review.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json"
+  ],
+  "closeSummary": "MCP 工具增加可选 workspace 参数与 workspace_info；路径不匹配时报错，避免跨目录误读；minor 到 1.3.0。"
+}

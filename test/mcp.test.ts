@@ -62,6 +62,20 @@ test('MCP 协议：初始化、工具列表与节点查询', async () => {
   }
 })
 
+test('workspace 参数必须与绑定工作区一致', async () => {
+  const root = seed()
+  const server = await startMcp(() => root, 0)
+  try {
+    const ok = await rpc(server.port, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'workspace_info', arguments: { workspace: root } } })
+    assert.equal((JSON.parse(textOf(ok)) as { workspace: string }).workspace, root)
+
+    const bad = await rpc(server.port, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'component_list', arguments: { workspace: 'C:/not-opened' } } })
+    assert.match(textOf(bad), /只服务工作区/)
+  } finally {
+    await server.close()
+  }
+})
+
 test('MCP 拒绝未知工具并返回错误', async () => {
   const root = seed()
   const server = await startMcp(() => root, 0)
