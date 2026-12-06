@@ -1,6 +1,7 @@
 /** MCP 服务：无会话 JSON-RPC over HTTP，进程重启不影响已连接客户端。 */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import type { Issue } from '../core/model.ts'
+import type { Component, Issue } from '../core/model.ts'
+import { stateOf } from '../core/model.ts'
 import { openIssue, requestClose, submitIssue } from '../core/issue.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs } from '../core/store.ts'
 import { createIssueCatalog } from './catalog.ts'
@@ -49,13 +50,34 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
     try {
       switch (name) {
         case 'component_list':
-          return text(loadComponents(root()))
+          return text(loadComponents(root()).map(withAddresses))
         case 'component_get': {
           const component = loadComponents(root()).find(c => c.id === args.component)
           if (!component) return errorText(`组件不存在：${String(args.component)}`)
           const version = typeof args.version === 'string' ? args.version : component.currentVersion
-          return text({ ...component, version, specs: loadSpecs(root(), component.id, version) })
+          return text({ ...withAddresses(component), version, specs: loadSpecs(root(), component.id, version) })
         }
+        case 'tx_catalog':
+          return text({
+            name: 'tree.路径.字段.动作',
+            trees: {
+              spec: {
+                pathExample: 'bqc/ui/release',
+                actions: {
+                  add: 'value 为标题，payload 为正文',
+                  delete: '只能删除叶节点',
+                  modify: { fields: { body: 'payload 为新正文', title: 'value 为新标题', parent: 'value 为新父路径或 null' } },
+                },
+              },
+              component: {
+                pathExample: 'bqc、bqc.version/0.0.9、bqc.dependency/lib-x',
+                actions: {
+                  version: { add: 'value 为 major|minor|patch，版本号由路径给出', delete: '不能删当前版本与已发行版本', modify: { fields: { status: 'value 为 released|eos' } } },
+                  dependency: { modify: { fields: { version: 'value 为目标版本' } } },
+                },
+              },
+            },
+          })
         case 'spec_list':
           return text(loadSpecs(root(), String(args.component), String(args.version)))
         case 'spec_get': {
@@ -95,7 +117,7 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
       return ok(request.id, {
         protocolVersion: requested,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'bqc', version: '0.0.9' },
+        serverInfo: { name: 'bqc', version: '0.0.10' },
       })
     }
     if (request.method === 'ping') return ok(request.id, {})
@@ -130,6 +152,29 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
 function summary(issue: Issue): Omit<Issue, 'transactions'> & { transactionCount: number } {
   const { transactions, ...rest } = issue
   return { ...rest, transactionCount: transactions.length }
+}
+
+/** 把组件树成员展开成可寻址的形态，供 AI 直接使用，不再靠约定猜测。 */
+function withAddresses(component: Component): Record<string, unknown> {
+  return {
+    id: component.id,
+    name: component.name,
+    address: component.id,
+    currentVersion: component.currentVersion,
+    versions: component.versions.map(version => ({
+      version,
+      address: `${component.id}.version/${version}`,
+      status: stateOf(component, version),
+      ...(component.versionStates.find(state => state.version === version)?.commit
+        ? { commit: component.versionStates.find(state => state.version === version)!.commit }
+        : {}),
+    })),
+    dependencies: component.dependencies.map(dependency => ({
+      component: dependency.component,
+      address: `${component.id}.dependency/${dependency.component}`,
+      version: dependency.version,
+    })),
+  }
 }
 
 async function readBody(req: IncomingMessage): Promise<string> {

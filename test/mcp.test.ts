@@ -46,7 +46,16 @@ test('MCP 服务可初始化、列出工具并创建议题', async () => {
     const list = await rpc(port, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }, session)
     const names = list.json.result.tools.map((t: { name: string }) => t.name)
     assert.ok(names.includes('issue_open'))
+    assert.ok(names.includes('tx_catalog'))
     assert.ok(!names.includes('issue_approve'), '不得向 AI 暴露批准能力')
+
+    const component = await rpc(port, {
+      jsonrpc: '2.0', id: 5, method: 'tools/call',
+      params: { name: 'component_get', arguments: { component: 'bqc' } },
+    }, session)
+    const detail = JSON.parse(component.json.result.content[0].text)
+    assert.equal(detail.address, 'bqc')
+    assert.deepEqual(detail.versions.map((item: { address: string }) => item.address), ['bqc.version/0.0.8'])
 
     const open = await rpc(port, {
       jsonrpc: '2.0', id: 3, method: 'tools/call',

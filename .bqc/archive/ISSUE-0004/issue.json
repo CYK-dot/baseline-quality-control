@@ -3,7 +3,7 @@
   "title": "0.0.9 修复：事务统一寻址",
   "component": "bqc",
   "baseVersion": "0.0.8",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/why.md",
     "materials/addressing.md"

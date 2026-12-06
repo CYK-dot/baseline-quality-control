@@ -1,0 +1,16 @@
+{
+  "id": "ISSUE-0005",
+  "title": "MCP 暴露可寻址的树与事务语法",
+  "component": "bqc",
+  "baseVersion": "0.0.9",
+  "status": "closing",
+  "materials": [
+    "materials/why.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json"
+  ],
+  "closeSummary": "组件与版本返回可寻址字段，新增 tx_catalog 工具，版本递增到 0.0.10。"
+}

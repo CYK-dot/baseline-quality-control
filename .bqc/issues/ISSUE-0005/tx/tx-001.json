@@ -1,0 +1,8 @@
+{
+  "id": "tx-001",
+  "tree": "spec",
+  "path": "bqc/api/mcp-read",
+  "field": "body",
+  "action": "modify",
+  "payload": "payloads/mcp-read.md"
+}

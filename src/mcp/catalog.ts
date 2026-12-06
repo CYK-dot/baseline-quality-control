@@ -17,6 +17,11 @@ const opt = (description: string) => ({ type: 'string', description })
 export function createIssueCatalog(): ToolSpec[] {
   return [
     {
+      name: 'tx_catalog',
+      description: '返回事务寻址语法：树、路径、字段与动作',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    },
+    {
       name: 'component_list',
       description: '列出全部组件及其版本',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
