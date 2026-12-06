@@ -54,8 +54,8 @@ test('MCP 服务可初始化、列出工具并创建议题', async () => {
       params: { name: 'component_get', arguments: { component: 'bqc' } },
     }, session)
     const detail = JSON.parse(component.json.result.content[0].text)
-    assert.equal(detail.address, 'bqc')
-    assert.deepEqual(detail.versions.map((item: { address: string }) => item.address), ['bqc.version/0.0.8'])
+    assert.equal(detail.address, 'component.bqc')
+    assert.deepEqual(detail.versions.map((item: { address: string }) => item.address), ['component.bqc.version/0.0.8'])
 
     const open = await rpc(port, {
       jsonrpc: '2.0', id: 3, method: 'tools/call',

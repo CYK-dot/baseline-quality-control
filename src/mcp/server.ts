@@ -2,7 +2,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { Component, Issue } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
-import { dotAlias, parseAddress, qualified } from '../core/address.ts'
+import { parseAddress } from '../core/address.ts'
 import { openIssue, requestClose, submitIssue } from '../core/issue.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs } from '../core/store.ts'
 import { createIssueCatalog } from './catalog.ts'
@@ -121,17 +121,16 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
     if (!component) return errorText(`组件不存在：${parsed.componentId}`)
     const version = typeof args.version === 'string' ? args.version : component.currentVersion
     const depth = Math.max(0, Math.min(2, Number(args.depth ?? 1)))
+    const base = `component.${component.id}`
 
     if (parsed.kind === 'component') {
       return text({
-        tree: 'component', kind: 'component', address: component.id, qualified: qualified('component', component.id), alias: qualified('component', dotAlias(component.id)),
-        version, title: component.name,
+        tree: 'component', kind: 'component', address: base, version, title: component.name,
         fields: { currentVersion: component.currentVersion, versionCount: component.versions.length },
         children: depth === 0 ? [] : component.versions.map(item => ({
-          kind: 'version', address: `${component.id}.version/${item}`, qualified: qualified('component', `${component.id}.version/${item}`), alias: qualified('component', dotAlias(`${component.id}.version/${item}`)),
-          title: item, status: stateOf(component, item),
+          kind: 'version', address: `${base}.version/${item}`, title: item, status: stateOf(component, item),
         })),
-        links: { specs: `${component.id}/…`, dependencies: `${component.id}.dependency/…` },
+        links: { dependencies: `${base}.dependency/…` },
       })
     }
 
@@ -139,10 +138,9 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
       if (!component.versions.includes(parsed.id!)) return errorText(`版本不存在：${parsed.id}`)
       const record = component.versionStates.find(state => state.version === parsed.id)
       return text({
-        tree: 'component', kind: 'version', address: `${component.id}.version/${parsed.id}`, qualified: qualified('component', `${component.id}.version/${parsed.id}`), alias: qualified('component', dotAlias(`${component.id}.version/${parsed.id}`)),
-        version: parsed.id, title: parsed.id,
+        tree: 'component', kind: 'version', address: `${base}.version/${parsed.id}`, version: parsed.id, title: parsed.id,
         fields: { status: stateOf(component, parsed.id!), commit: record?.commit ?? null, releasedAt: record?.releasedAt ?? null },
-        links: { component: component.id, specs: `${component.id}/…` },
+        links: { component: base },
       })
     }
 
@@ -150,10 +148,9 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
       const dependency = component.dependencies.find(item => item.component === parsed.id)
       if (!dependency) return errorText(`组件引用不存在：${parsed.id}`)
       return text({
-        tree: 'component', kind: 'dependency', address: `${component.id}.dependency/${parsed.id}`, qualified: qualified('component', `${component.id}.dependency/${parsed.id}`), alias: qualified('component', dotAlias(`${component.id}.dependency/${parsed.id}`)),
-        version, title: parsed.id,
+        tree: 'component', kind: 'dependency', address: `${base}.dependency/${parsed.id}`, version, title: parsed.id,
         fields: { version: dependency.version },
-        links: { component: component.id },
+        links: { component: base },
       })
     }
 
@@ -161,13 +158,12 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
     const spec = specs.find(item => item.path === parsed.path)
     if (!spec) return errorText(`规格不存在：${parsed.path}`)
     return text({
-      tree: 'spec', kind: 'spec', address: spec.path, qualified: qualified('spec', spec.path), alias: qualified('spec', dotAlias(spec.path)),
-      version, title: spec.title,
+      tree: 'spec', kind: 'spec', address: `spec.${spec.path}`, version, title: spec.title,
       fields: { parent: spec.parent, body: spec.body },
       children: depth === 0 ? [] : specs.filter(item => item.parent === spec.path).map(item => ({
-        kind: 'spec', address: item.path, qualified: qualified('spec', item.path), alias: qualified('spec', dotAlias(item.path)), title: item.title,
+        kind: 'spec', address: `spec.${item.path}`, title: item.title,
       })),
-      links: { parent: spec.parent, issues: `issues?component=${component.id}` },
+      links: { parent: spec.parent ? `spec.${spec.parent}` : null },
     })
   }
 
@@ -219,11 +215,11 @@ function withAddresses(component: Component): Record<string, unknown> {
   return {
     id: component.id,
     name: component.name,
-    address: component.id,
+    address: `component.${component.id}`,
     currentVersion: component.currentVersion,
     versions: component.versions.map(version => ({
       version,
-      address: `${component.id}.version/${version}`,
+      address: `component.${component.id}.version/${version}`,
       status: stateOf(component, version),
       ...(component.versionStates.find(state => state.version === version)?.commit
         ? { commit: component.versionStates.find(state => state.version === version)!.commit }
@@ -231,7 +227,7 @@ function withAddresses(component: Component): Record<string, unknown> {
     })),
     dependencies: component.dependencies.map(dependency => ({
       component: dependency.component,
-      address: `${component.id}.dependency/${dependency.component}`,
+      address: `component.${component.id}.dependency/${dependency.component}`,
       version: dependency.version,
     })),
   }

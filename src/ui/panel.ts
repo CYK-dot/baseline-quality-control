@@ -283,8 +283,7 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
 <div class="sub">${esc(spec.path)}</div>
 ${this.versionPicker(root, component.id, component.currentVersion, version)}
 <dl class="meta">
-  <dt>地址</dt><dd><code>${esc(qualified('spec', spec.path))}</code><br>
-    <span class="muted">点号 <code>${esc(qualified('spec', dotAlias(spec.path)))}</code></span></dd>
+  <dt>地址</dt><dd><code>${esc(qualified('spec', spec.path))}</code></dd>
   <dt>规格 ID</dt><dd>${esc(spec.id)}</dd>
   <dt>所属组件</dt><dd>${esc(component.name)}</dd>
   <dt>父规格</dt><dd>${parentHtml}</dd>
