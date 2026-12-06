@@ -2,6 +2,7 @@
 import * as vscode from 'vscode'
 import { approveClose, rejectClose } from './core/issue.ts'
 import { bqcRoot, listIssues } from './core/store.ts'
+import { dshStatus, installToDsh, listProfiles, resolveDshHome, uninstallFromDsh } from './dsh/adapt.ts'
 import { startMcp, type McpHandle } from './mcp/server.ts'
 import { ComponentTree, IssueTree, SpecTree, openDetail, registerDetailProvider } from './ui/views.ts'
 
@@ -129,6 +130,56 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const folder = vscode.Uri.joinPath(context.extensionUri, 'skills')
       await vscode.env.openExternal(folder)
     }),
+    vscode.commands.registerCommand('bqc.installDsh', async () => {
+      try {
+        const home = resolveDshHome(vscode.workspace.getConfiguration('bqc').get<string>('dsh.home'))
+        const configured = vscode.workspace.getConfiguration('bqc').get<string>('dsh.profile')
+        const profile = await pickProfile(home, configured)
+        if (!profile) return
+        const url = mcpUrl()
+        const confirm = await vscode.window.showWarningMessage(
+          `将向 DSH 安装：\n\n配置：${profile}\\cordis.patch.yml\nMCP：${url}\n技能：${home}\\skills\n\n会先备份配置文件。`,
+          { modal: true },
+          '安装',
+        )
+        if (confirm !== '安装') return
+        const record = installToDsh({
+          home,
+          profile,
+          skillsSource: vscode.Uri.joinPath(context.extensionUri, 'skills').fsPath,
+          url,
+        })
+        const reload = await vscode.window.showInformationMessage(
+          `已安装到 DSH：${record.skills.length} 个技能，MCP 指向 ${url}。重启 DSH 后生效。`,
+          '打开 DSH 目录',
+        )
+        if (reload === '打开 DSH 目录') await vscode.env.openExternal(vscode.Uri.file(home))
+      } catch (error) {
+        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
+      }
+    }),
+    vscode.commands.registerCommand('bqc.uninstallDsh', async () => {
+      try {
+        const home = resolveDshHome(vscode.workspace.getConfiguration('bqc').get<string>('dsh.home'))
+        const status = dshStatus(home)
+        if (!status.installed) {
+          vscode.window.showInformationMessage('BQC 未安装到 DSH。')
+          return
+        }
+        const confirm = await vscode.window.showWarningMessage(
+          `将从 DSH 移除 BQC：${status.skills.join('、')}，并删除配置中的 MCP 条目。`,
+          { modal: true },
+          '卸载',
+        )
+        if (confirm !== '卸载') return
+        const result = uninstallFromDsh(home)
+        vscode.window.showInformationMessage(
+          `已卸载：${result.removedSkills.length} 个技能，配置已还原。重启 DSH 后生效。`,
+        )
+      } catch (error) {
+        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
+      }
+    }),
   )
 
   const watcher = vscode.workspace.createFileSystemWatcher('**/.bqc/**')
@@ -157,4 +208,29 @@ async function pickClosing(root: string | undefined): Promise<string | undefined
 
 export async function deactivate(): Promise<void> {
   return
+}
+
+
+function mcpUrl(): string {
+  const port = vscode.workspace.getConfiguration('bqc').get<number>('mcp.port', 8721)
+  return `http://127.0.0.1:${port}/mcp`
+}
+
+async function pickProfile(home: string, configured: string | undefined): Promise<string | undefined> {
+  const name = configured?.trim()
+  if (name) {
+    const dir = vscode.Uri.joinPath(vscode.Uri.file(home), 'profiles', name).fsPath
+    return dir
+  }
+  const candidates = listProfiles(home)
+  if (candidates.length === 0) throw new Error('未找到 DSH profile，请确认 DSH 已初始化。')
+  if (candidates.length === 1) {
+    return vscode.Uri.joinPath(vscode.Uri.file(home), 'profiles', candidates[0]!).fsPath
+  }
+  const picked = await vscode.window.showQuickPick(
+    candidates.map(candidate => ({ label: candidate })),
+    { title: '选择要安装到的 DSH profile' },
+  )
+  if (!picked) return undefined
+  return vscode.Uri.joinPath(vscode.Uri.file(home), 'profiles', picked.label).fsPath
 }

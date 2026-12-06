@@ -38,6 +38,15 @@ AI 只能发起议题、提交评审、提交关闭请求；**批准与打回只
 
 技能文档随扩展分发，用 **Baseline QC: 查看 Skill 目录** 打开后手动装载到 harness。
 
+### 一键适配 DSH
+
+命令面板提供两条：
+
+- **Baseline QC: 安装到 DSH**：把四个技能写入 `~/.dsh/skills`，并在 DSH profile 的 `cordis.patch.yml` 追加 MCP 客户端条目（自动备份配置）。
+- **Baseline QC: 从 DSH 卸载**：删除已安装技能并移除该条目，其余配置不动。
+
+安装记录写在 `~/.dsh/.bqc-install.json`，卸载只清理记录内的内容。DSH 侧改动需重启后生效。
+
 数据全部保存在工作区 `.bqc/` 下，以 JSON 与 Markdown 承载，可 diff、可提交、可人工修复。
 
 ## 开发

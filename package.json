@@ -68,6 +68,16 @@
         "command": "bqc.showSkills",
         "title": "查看 Skill 目录",
         "category": "Baseline QC"
+      },
+      {
+        "command": "bqc.installDsh",
+        "title": "安装到 DSH",
+        "category": "Baseline QC"
+      },
+      {
+        "command": "bqc.uninstallDsh",
+        "title": "从 DSH 卸载",
+        "category": "Baseline QC"
       }
     ],
     "menus": {
@@ -96,6 +106,16 @@
           "type": "number",
           "default": 8721,
           "description": "MCP 服务端口。"
+        },
+        "bqc.dsh.home": {
+          "type": "string",
+          "default": "",
+          "description": "DSH_HOME，留空则使用 ~/.dsh。"
+        },
+        "bqc.dsh.profile": {
+          "type": "string",
+          "default": "",
+          "description": "DSH profile 名，留空时自动检测或弹窗选择。"
         }
       }
     }
