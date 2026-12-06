@@ -3,7 +3,7 @@
   "title": "用例在规格详情可见并可跳转",
   "component": "bqc",
   "baseVersion": "0.1.0",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/why.md"
   ],

@@ -53,7 +53,21 @@ export function specsFile(root: string, component: string, version: string): str
 
 export function loadSpecs(root: string, component: string, version: string): Spec[] {
   const specs = readJson<{ specs: Spec[] }>(specsFile(root, component, version), { specs: [] }).specs
-  return specs.map(spec => ({ parent: spec.parent, path: spec.path, title: spec.title, body: spec.body }))
+  const paths = new Set(specs.map(spec => spec.path))
+
+  // 旧数据里的 parent 可能是末段名而不是路径，按唯一末段补齐成路径。
+  const resolveParent = (parent: string | null): string | null => {
+    if (!parent || paths.has(parent)) return parent
+    const candidates = specs.filter(spec => spec.path === parent || spec.path.endsWith(`/${parent}`))
+    return candidates.length === 1 ? candidates[0]!.path : parent
+  }
+
+  return specs.map(spec => ({
+    parent: resolveParent(spec.parent),
+    path: spec.path,
+    title: spec.title,
+    body: spec.body,
+  }))
 }
 
 export function saveSpecs(root: string, component: string, version: string, specs: Spec[]): void {
