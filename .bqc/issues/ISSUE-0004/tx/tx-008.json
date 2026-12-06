@@ -1,0 +1,8 @@
+{
+  "id": "tx-008",
+  "tree": "spec",
+  "path": "bqc/ui/tx-compare",
+  "field": "body",
+  "action": "modify",
+  "payload": "payloads/tx-compare.md"
+}

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import type { Component, Spec } from '../src/core/model.ts'
-import { applyTxs, txName, validateTxs, type Tx } from '../src/core/tx.ts'
+import { applyTxs, txLabel, txName, validateTxs, type Tx } from '../src/core/tx.ts'
 import { approveClose, openIssue, requestClose, submitIssue } from '../src/core/issue.ts'
 import { bqcRoot, loadComponents, loadSpecs, saveComponents } from '../src/core/store.ts'
 
@@ -27,6 +27,12 @@ const payload = (files: Record<string, string>) => (rel: string) => {
 test('事务名称按 路径.字段.动作 生成', () => {
   assert.equal(txName({ id: 'a', tree: 'spec', path: 'bqc/ui', field: 'body', action: 'modify' }), 'bqc/ui.body.modify')
   assert.equal(txName({ id: 'b', tree: 'spec', path: 'bqc/ui', action: 'delete' }), 'bqc/ui.delete')
+})
+
+test('短标签省略组件前缀', () => {
+  assert.equal(txLabel({ id: 'a', tree: 'spec', path: 'bqc/tx/spec', field: 'body', action: 'modify' }).label, '修改 tx/spec')
+  assert.equal(txLabel({ id: 'b', tree: 'component', path: 'bqc/version/0.0.9', action: 'add', value: 'patch' }).label, '递增版本 0.0.9')
+  assert.equal(txLabel({ id: 'c', tree: 'component', path: 'bqc/version/0.0.9', field: 'status', action: 'modify', value: 'released' }).label, '修改版本 0.0.9 状态')
 })
 
 test('规格新增、改正文、移动与删除', () => {

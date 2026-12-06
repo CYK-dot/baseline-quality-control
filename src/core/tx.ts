@@ -18,6 +18,24 @@ export interface Tx {
   [key: string]: unknown
 }
 
+const ACTIONS = { add: '新增', modify: '修改', delete: '删除' } as const
+
+/** 议题树与面板用的短标签：中文动作 + 省略组件前缀的路径。 */
+export function txLabel(tx: Tx): { label: string; detail: string } {
+  if (tx.type && !tx.action) return { label: tx.type, detail: '旧格式' }
+  const version = /^[^/]+\/version\/(.+)$/.exec(tx.path)
+  if (tx.tree === 'component') {
+    if (version && tx.action === 'add') return { label: `递增版本 ${version[1]}`, detail: String(tx.value ?? '') }
+    if (version && tx.action === 'delete') return { label: `删除版本 ${version[1]}`, detail: '' }
+    if (version && tx.field === 'status') return { label: `修改版本 ${version[1]} 状态`, detail: String(tx.value ?? '') }
+    const dependency = /^[^/]+\/dependency\/(.+)$/.exec(tx.path)
+    if (dependency) return { label: `修改引用 ${dependency[1]}`, detail: `→ ${String(tx.value ?? '')}` }
+    return { label: `${ACTIONS[tx.action]}组件`, detail: tx.field ?? '' }
+  }
+  const shortPath = tx.path.replace(/^[^/]+\//, '')
+  return { label: `${ACTIONS[tx.action]} ${shortPath}`, detail: tx.field ?? '' }
+}
+
 /** 事务的可读名称：路径.字段.动作，例如 bqc/ui/release.body.modify。 */
 export function txName(tx: Tx): string {
   if (tx.type && !tx.action) return tx.type

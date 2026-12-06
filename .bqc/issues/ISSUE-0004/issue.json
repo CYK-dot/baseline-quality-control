@@ -3,7 +3,7 @@
   "title": "0.0.9 修复：事务统一寻址",
   "component": "bqc",
   "baseVersion": "0.0.8",
-  "status": "editing",
+  "status": "closing",
   "materials": [
     "materials/why.md",
     "materials/addressing.md"
@@ -15,10 +15,9 @@
     "tx/tx-004.json",
     "tx/tx-005.json",
     "tx/tx-006.json",
-    "tx/tx-007.json"
+    "tx/tx-007.json",
+    "tx/tx-008.json",
+    "tx/tx-009.json"
   ],
-  "rejection": {
-    "reason": "tx标签格式改下",
-    "at": "2026-12-06T12:38:27.658Z"
-  }
+  "closeSummary": "事务统一寻址，并把事务显示改为中文短标签与左右两栏全文，版本递增到 0.0.9。"
 }

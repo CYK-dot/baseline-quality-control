@@ -3,7 +3,7 @@ import * as vscode from 'vscode'
 import { join } from 'node:path'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
-import { txName, type Tx } from '../core/tx.ts'
+import { txLabel, txName, type Tx } from '../core/tx.ts'
 import { approveClose, rejectClose } from '../core/issue.ts'
 import { listArchivedIssues, listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions, readText, issueDir } from '../core/store.ts'
 import { existsSync } from 'node:fs'
@@ -358,6 +358,7 @@ ${actions}
     }
 
     const name = txName(tx)
+    const info = txLabel(tx)
     let detail = ''
     if (tx.tree === 'spec') {
       const node = specs.find(item => item.path === tx.path)
@@ -388,7 +389,7 @@ ${actions}
       detail = `<p class="muted">引用版本改为：${esc(String(tx.value ?? ''))}</p>`
     }
 
-    return `<li class="tx"><div class="tx-head"><code>${esc(tx.id)}</code> <strong>${esc(name)}</strong></div>
+    return `<li class="tx"><div class="tx-head"><code>${esc(tx.id)}</code> <strong>${esc(info.label)}</strong> <span class="muted">${esc(name)}</span></div>
       <div class="tx-body">${detail}</div></li>`
   }
 

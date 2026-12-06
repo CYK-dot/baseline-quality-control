@@ -1,0 +1,8 @@
+{
+  "id": "tx-009",
+  "tree": "spec",
+  "path": "bqc/ui/tx-label",
+  "action": "add",
+  "value": "事务短标签",
+  "payload": "payloads/tx-label.md"
+}
