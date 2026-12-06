@@ -3,9 +3,9 @@
   "title": "把现有测试挂到规格",
   "component": "bqc",
   "baseVersion": "0.2.1",
-  "status": "closing",
+  "status": "editing",
   "materials": [
-    "materials/why.md"
+    "materials/review.md"
   ],
   "transactions": [
     "tx/tx-001.json",
@@ -18,6 +18,5 @@
     "tx/tx-008.json",
     "tx/tx-009.json",
     "tx/tx-010.json"
-  ],
-  "closeSummary": "把 9 个测试文件登记为用例并绑定到对应规格，版本递增到 0.2.2。"
+  ]
 }

@@ -5,7 +5,7 @@ export interface ToolSpec {
   description: string
   inputSchema: {
     type: 'object'
-    properties: Record<string, { type: string; description?: string; enum?: string[] }>
+    properties: Record<string, { type: string; description?: string; enum?: string[]; items?: unknown; additionalProperties?: boolean }>
     required?: string[]
     additionalProperties?: boolean
   }
@@ -131,8 +131,13 @@ export function createIssueCatalog(): ToolSpec[] {
           title: s('议题标题'),
           component: s('组件 id'),
           baseVersion: opt('基线版本，缺省为当前版本'),
+          transactions: {
+            type: 'array',
+            description: '必须声明全部事务：树、路径、动作，以及字段或用例标识',
+            items: { type: 'object', additionalProperties: true },
+          },
         },
-        required: ['title', 'component'],
+        required: ['title', 'component', 'transactions'],
         additionalProperties: false,
       },
     },

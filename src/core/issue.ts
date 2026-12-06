@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { rmSync } from 'node:fs'
 import type { Component, Issue, Level } from './model.ts'
 import type { Tx } from './tx.ts'
+import { reviewTemplate, writeReviewMaterial, writeTransactionFiles } from './review.ts'
 import { applyTxs, validateTxs } from './tx.ts'
 import { headCommit } from './git.ts'
 import { loadCases, saveCases } from './cases.ts'
@@ -19,7 +20,7 @@ function requireComponent(components: Component[], id: string): Component {
 
 export function openIssue(
   root: string,
-  input: { title: string; component: string; baseVersion?: string },
+  input: { title: string; component: string; baseVersion?: string; transactions?: Tx[] },
 ): Issue {
   const components = loadComponents(root)
   const component = requireComponent(components, input.component)
@@ -34,6 +35,15 @@ export function openIssue(
     transactions: [],
   }
   createIssueDir(root, id)
+
+  const txs = input.transactions ?? []
+  if (txs.length > 0) {
+    writeTransactionFiles(root, id, txs)
+    writeReviewMaterial(root, id, reviewTemplate(issue, txs, root))
+    issue.transactions = txs.map(tx => `tx/${tx.id}.json`)
+    issue.materials = ['materials/review.md']
+  }
+
   saveIssue(root, issue)
   return issue
 }

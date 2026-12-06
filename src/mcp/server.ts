@@ -1,6 +1,7 @@
 /** MCP 服务：无会话 JSON-RPC over HTTP，进程重启不影响已连接客户端。 */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { Component, Issue } from '../core/model.ts'
+import type { Tx } from '../core/tx.ts'
 import { stateOf } from '../core/model.ts'
 import { effectiveStatus, loadCases, reportCase } from '../core/cases.ts'
 import { parseAddress } from '../core/address.ts'
@@ -124,10 +125,12 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
         case 'issue_get':
           return text(loadIssue(root(), String(args.issueId)))
         case 'issue_open': {
+          const declared = Array.isArray(args.transactions) ? (args.transactions as unknown as Tx[]) : []
           const issue = openIssue(root(), {
             title: String(args.title),
             component: String(args.component),
             ...(typeof args.baseVersion === 'string' ? { baseVersion: args.baseVersion } : {}),
+            transactions: declared,
           })
           return text({ ...issue, dir: `.bqc/issues/${issue.id}` })
         }
