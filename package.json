@@ -71,12 +71,17 @@
       },
       {
         "command": "bqc.installDsh",
-        "title": "安装到 DSH",
+        "title": "为 DSH 安装/更新 BQC 扩展",
         "category": "Baseline QC"
       },
       {
         "command": "bqc.uninstallDsh",
-        "title": "从 DSH 卸载",
+        "title": "为 DSH 卸载 BQC 扩展",
+        "category": "Baseline QC"
+      },
+      {
+        "command": "bqc.openDetail",
+        "title": "查看详情",
         "category": "Baseline QC"
       }
     ],
@@ -90,12 +95,19 @@
       ],
       "view/item/context": [
         {
+          "command": "bqc.openDetail",
+          "when": "view == bqc.components || view == bqc.specs || view == bqc.issues",
+          "group": "navigation@1"
+        },
+        {
           "command": "bqc.approveIssue",
-          "when": "view == bqc.issues && viewItem == bqc.issue.closing"
+          "when": "view == bqc.issues && viewItem == bqc.issue.closing",
+          "group": "inline@1"
         },
         {
           "command": "bqc.rejectIssue",
-          "when": "view == bqc.issues && viewItem == bqc.issue.closing"
+          "when": "view == bqc.issues && viewItem == bqc.issue.closing",
+          "group": "inline@2"
         }
       ]
     },
