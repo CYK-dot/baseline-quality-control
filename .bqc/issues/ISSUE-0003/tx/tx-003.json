@@ -1,0 +1,9 @@
+{
+  "action": "modify",
+  "fields": {
+    "body": "承诺议题视图标题为待处理议题列表，只列活动议题，已解决与已撤回的议题移入归档。",
+    "title": "待处理议题列表"
+  },
+  "id": "tx-003",
+  "node": "spec.bqc/ui/issue-tree"
+}

@@ -1,0 +1,9 @@
+{
+  "action": "modify",
+  "fields": {
+    "title": "规格看护用例文件",
+    "body": "承诺规格看护用例保存在 .bqc/cases.json，id 全局唯一；用例绑定规格地址，只覆盖对外能力契约的黑盒行为，不覆盖内部实现。"
+  },
+  "id": "tx-004",
+  "node": "spec.bqc/store/cases"
+}

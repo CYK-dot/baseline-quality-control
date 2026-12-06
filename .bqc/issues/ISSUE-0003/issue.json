@@ -1,0 +1,17 @@
+{
+  "id": "ISSUE-0003",
+  "title": "术语修正：规格看护用例与待处理议题",
+  "component": "bqc",
+  "baseVersion": "1.0.2",
+  "status": "closing",
+  "materials": [
+    "materials/review.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json",
+    "tx/tx-004.json"
+  ],
+  "closeSummary": "把用例定名为规格看护用例并明确黑盒定位，议题视图改为待处理议题列表；版本按 minor 递增到 1.1.0。"
+}
