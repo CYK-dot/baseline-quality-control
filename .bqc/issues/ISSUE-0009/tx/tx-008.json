@@ -1,0 +1,9 @@
+{
+  "id": "tx-008",
+  "tree": "case",
+  "path": "case.bqc/archive-suite",
+  "action": "add",
+  "spec": "spec.bqc/issue/decide",
+  "title": "议题归档测试",
+  "ref": "tests/archive.test.ts"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "tx-001",
+  "tree": "component",
+  "path": "component.bqc.version/0.2.2",
+  "action": "add",
+  "value": "patch"
+}

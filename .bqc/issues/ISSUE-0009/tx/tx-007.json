@@ -1,0 +1,9 @@
+{
+  "id": "tx-007",
+  "tree": "case",
+  "path": "case.bqc/mcp-suite",
+  "action": "add",
+  "spec": "spec.bqc/api/mcp-read",
+  "title": "MCP 读取测试",
+  "ref": "tests/mcp.test.ts"
+}

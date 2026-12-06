@@ -1,0 +1,9 @@
+{
+  "id": "tx-006",
+  "tree": "case",
+  "path": "case.bqc/spec-parent",
+  "action": "add",
+  "spec": "spec.bqc/tx/spec",
+  "title": "父路径归一化测试",
+  "ref": "tests/normalize.test.ts"
+}

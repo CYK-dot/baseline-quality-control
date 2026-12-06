@@ -1,0 +1,9 @@
+{
+  "id": "tx-009",
+  "tree": "case",
+  "path": "case.bqc/issue-id",
+  "action": "add",
+  "spec": "spec.bqc/issue/open",
+  "title": "议题编号测试",
+  "ref": "tests/issue-id.test.ts"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "tx-002",
+  "tree": "case",
+  "path": "case.bqc/tx-suite",
+  "action": "add",
+  "spec": "spec.bqc/tx",
+  "title": "事务引擎测试",
+  "ref": "tests/tx.test.ts"
+}

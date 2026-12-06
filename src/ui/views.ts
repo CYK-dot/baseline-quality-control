@@ -3,6 +3,11 @@ import * as vscode from 'vscode'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
 import { activeVersionOf } from '../core/state.ts'
+import { loadCases } from '../core/cases.ts'
+
+function trackedSpecs(root: string): Set<string> {
+  return new Set(loadCases(root).map(item => item.spec))
+}
 import { txLabel } from '../core/tx.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions } from '../core/store.ts'
 
@@ -30,7 +35,7 @@ export class BqcNode extends vscode.TreeItem {
   }
 }
 
-function specNode(specs: readonly Spec[], spec: Spec, componentId: string): BqcNode {
+function specNode(specs: readonly Spec[], spec: Spec, componentId: string, tracked: boolean): BqcNode {
   const hasChildren = specs.some(s => s.parent === spec.path)
   const node = new BqcNode(
     spec.title,
@@ -40,6 +45,10 @@ function specNode(specs: readonly Spec[], spec: Spec, componentId: string): BqcN
   )
   node.description = spec.path
   node.tooltip = spec.body
+  node.iconPath = new vscode.ThemeIcon(
+    tracked ? 'circle-filled' : 'circle-outline',
+    new vscode.ThemeColor(tracked ? 'charts.green' : 'charts.yellow'),
+  )
   return node
 }
 
@@ -90,14 +99,16 @@ export class SpecTree extends RefreshableTree {
       const component = components.find(c => c.id === element.payload)
       if (!component) return []
       const specs = loadSpecs(root, component.id, activeVersionOf(root, component))
-      return specs.filter(s => s.parent === null).map(s => specNode(specs, s, component.id))
+      const tracked = trackedSpecs(root)
+      return specs.filter(s => s.parent === null).map(s => specNode(specs, s, component.id, tracked.has(s.path)))
     }
     if (element.kind === 'spec') {
       const [componentId, specPath] = element.payload.split('|')
       const component = components.find(c => c.id === componentId)
       if (!component) return []
       const specs = loadSpecs(root, component.id, activeVersionOf(root, component))
-      return specs.filter(s => s.parent === specPath).map(s => specNode(specs, s, component.id))
+      const tracked = trackedSpecs(root)
+      return specs.filter(s => s.parent === specPath).map(s => specNode(specs, s, component.id, tracked.has(s.path)))
     }
     return []
   }

@@ -1,0 +1,23 @@
+{
+  "id": "ISSUE-0009",
+  "title": "把现有测试挂到规格",
+  "component": "bqc",
+  "baseVersion": "0.2.1",
+  "status": "closing",
+  "materials": [
+    "materials/why.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json",
+    "tx/tx-004.json",
+    "tx/tx-005.json",
+    "tx/tx-006.json",
+    "tx/tx-007.json",
+    "tx/tx-008.json",
+    "tx/tx-009.json",
+    "tx/tx-010.json"
+  ],
+  "closeSummary": "把 9 个测试文件登记为用例并绑定到对应规格，版本递增到 0.2.2。"
+}

@@ -3,7 +3,7 @@
   "title": "修复：规格树缺失子节点",
   "component": "bqc",
   "baseVersion": "0.2.0",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/why.md"
   ],
