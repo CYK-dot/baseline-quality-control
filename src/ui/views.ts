@@ -120,13 +120,14 @@ export class IssueTree extends RefreshableTree {
 
 export function detailUri(node: BqcNode): vscode.Uri {
   if (node.kind === 'spec') {
-    return vscode.Uri.parse(`bqc:/spec/${encodeURIComponent(node.payload)}`)
+    const [componentId, specId] = node.payload.split('|')
+    return vscode.Uri.parse(`bqc:/spec/${encodeURIComponent(componentId ?? '')}/${encodeURIComponent(specId ?? '')}.md`)
   }
   if (node.kind === 'issue' || node.kind === 'tx') {
     const issueId = node.payload.split('|')[0]
-    return vscode.Uri.parse(`bqc:/issue/${encodeURIComponent(issueId)}`)
+    return vscode.Uri.parse(`bqc:/issue/${encodeURIComponent(issueId ?? '')}.md`)
   }
-  return vscode.Uri.parse(`bqc:/component/${encodeURIComponent(node.payload)}`)
+  return vscode.Uri.parse(`bqc:/component/${encodeURIComponent(node.payload)}.md`)
 }
 
 export async function openDetail(node: BqcNode): Promise<void> {
@@ -216,22 +217,70 @@ function renderIssue(root: string, id: string): string {
   return lines.join('\n')
 }
 
-export function registerDetailProvider(context: vscode.ExtensionContext, root: () => string | undefined): void {
-  const provider: vscode.TextDocumentContentProvider = {
-    provideTextDocumentContent(uri) {
-      const value = root()
-      if (!value) return '# 未打开工作区'
-      const [, kind, rawKey] = uri.path.split('/')
-      const key = decodeURIComponent(rawKey ?? '')
-      try {
-        if (kind === 'component') return renderComponent(value, key)
-        if (kind === 'spec') return renderSpec(value, key)
-        if (kind === 'issue') return renderIssue(value, key)
-      } catch (error) {
-        return `# 读取失败\n\n${error instanceof Error ? error.message : String(error)}`
-      }
-      return '# 未知对象'
-    },
+function contentFor(root: string | undefined, uri: vscode.Uri): string {
+  if (!root) return '# 未打开工作区'
+  const parts = uri.path.split('/').filter(Boolean)
+  const kind = parts[0]
+  const rest = parts.slice(1).map(part => decodeURIComponent(part.replace(/\.md$/, '')))
+  try {
+    if (kind === 'component') return renderComponent(root, rest[0] ?? '')
+    if (kind === 'spec') return renderSpec(root, `${rest[0] ?? ''}|${rest[1] ?? ''}`)
+    if (kind === 'issue') return renderIssue(root, rest[0] ?? '')
+  } catch (error) {
+    return `# 读取失败\n\n${error instanceof Error ? error.message : String(error)}`
   }
-  context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider('bqc', provider))
+  return '# 未知对象'
+}
+
+/** 只读文件系统：让详情页以真实只读文档打开，而非可编辑的虚拟缓冲区。 */
+class DetailFileSystem implements vscode.FileSystemProvider {
+  private readonly changed = new vscode.EventEmitter<vscode.FileChangeEvent[]>()
+  readonly onDidChangeFile = this.changed.event
+  constructor(private readonly root: () => string | undefined) {}
+
+  watch(): vscode.Disposable {
+    return { dispose: () => undefined }
+  }
+
+  stat(uri: vscode.Uri): vscode.FileStat {
+    const text = contentFor(this.root(), uri)
+    return { type: vscode.FileType.File, ctime: 0, mtime: 0, size: Buffer.byteLength(text, 'utf8') }
+  }
+
+  readFile(uri: vscode.Uri): Uint8Array {
+    return Buffer.from(contentFor(this.root(), uri), 'utf8')
+  }
+
+  readDirectory(): [string, vscode.FileType][] {
+    throw vscode.FileSystemError.NoPermissions('BQC 详情只读')
+  }
+
+  createDirectory(): void {
+    throw vscode.FileSystemError.NoPermissions('BQC 详情只读')
+  }
+
+  writeFile(): void {
+    throw vscode.FileSystemError.NoPermissions('BQC 详情只读')
+  }
+
+  delete(): void {
+    throw vscode.FileSystemError.NoPermissions('BQC 详情只读')
+  }
+
+  rename(): void {
+    throw vscode.FileSystemError.NoPermissions('BQC 详情只读')
+  }
+
+  copy(): void {
+    throw vscode.FileSystemError.NoPermissions('BQC 详情只读')
+  }
+}
+
+export function registerDetailProvider(context: vscode.ExtensionContext, root: () => string | undefined): void {
+  context.subscriptions.push(
+    vscode.workspace.registerFileSystemProvider('bqc', new DetailFileSystem(root), {
+      isCaseSensitive: true,
+      isReadonly: true,
+    }),
+  )
 }

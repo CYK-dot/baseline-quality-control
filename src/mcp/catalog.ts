@@ -1,0 +1,108 @@
+/** 向 harness 暴露的工具目录。只声明，不执行。 */
+
+export interface ToolSpec {
+  name: string
+  description: string
+  inputSchema: {
+    type: 'object'
+    properties: Record<string, { type: string; description?: string; enum?: string[] }>
+    required?: string[]
+    additionalProperties?: boolean
+  }
+}
+
+const s = (description: string) => ({ type: 'string', description })
+const opt = (description: string) => ({ type: 'string', description })
+
+export function createIssueCatalog(): ToolSpec[] {
+  return [
+    {
+      name: 'component_list',
+      description: '列出全部组件及其版本',
+      inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    },
+    {
+      name: 'component_get',
+      description: '读取组件详情，默认返回当前版本的规格',
+      inputSchema: {
+        type: 'object',
+        properties: { component: s('组件 id'), version: opt('版本号，缺省为当前版本') },
+        required: ['component'],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'spec_list',
+      description: '列出某组件某版本的规格树',
+      inputSchema: {
+        type: 'object',
+        properties: { component: s('组件 id'), version: s('版本号') },
+        required: ['component', 'version'],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'spec_get',
+      description: '读取单个规格，可用规格 id 或路径定位',
+      inputSchema: {
+        type: 'object',
+        properties: { component: s('组件 id'), version: s('版本号'), spec: s('规格 id 或路径') },
+        required: ['component', 'version', 'spec'],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'issue_list',
+      description: '列出现存议题',
+      inputSchema: {
+        type: 'object',
+        properties: { status: opt('状态过滤：editing / pending / closing') },
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'issue_get',
+      description: '读取议题',
+      inputSchema: {
+        type: 'object',
+        properties: { issueId: s('议题 id') },
+        required: ['issueId'],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'issue_open',
+      description: '创建议题，返回议题 id 与目录',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          title: s('议题标题'),
+          component: s('组件 id'),
+          baseVersion: opt('基线版本，缺省为当前版本'),
+        },
+        required: ['title', 'component'],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'issue_submit',
+      description: '提交评审，状态转为 pending',
+      inputSchema: {
+        type: 'object',
+        properties: { issueId: s('议题 id') },
+        required: ['issueId'],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'issue_close_request',
+      description: '提交关闭请求，状态转为 closing，等待人类批准',
+      inputSchema: {
+        type: 'object',
+        properties: { issueId: s('议题 id'), summary: s('关闭说明') },
+        required: ['issueId', 'summary'],
+        additionalProperties: false,
+      },
+    },
+  ]
+}

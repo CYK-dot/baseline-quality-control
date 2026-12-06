@@ -1,30 +1,40 @@
-/** MCP 服务：把 BQC 的数据与议题操作暴露给 harness。 */
-import { createServer, type Server } from 'node:http'
-import { randomUUID } from 'node:crypto'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { z } from 'zod'
+/** MCP 服务：无会话 JSON-RPC over HTTP，进程重启不影响已连接客户端。 */
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { Issue } from '../core/model.ts'
 import { openIssue, requestClose, submitIssue } from '../core/issue.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs } from '../core/store.ts'
+import { createIssueCatalog } from './catalog.ts'
 
 export interface McpHandle {
   port: number
   close: () => Promise<void>
 }
 
-function text(value: unknown): { content: { type: 'text'; text: string }[] } {
-  return { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] }
+type Json = Record<string, unknown>
+
+interface RpcRequest {
+  jsonrpc: '2.0'
+  id?: number | string | null
+  method: string
+  params?: Json
 }
 
-function fail(error: unknown): { content: { type: 'text'; text: string }[]; isError: true } {
-  const message = error instanceof Error ? error.message : String(error)
-  return { content: [{ type: 'text', text: message }], isError: true }
+const PROTOCOL = '2025-06-18'
+
+function ok(id: Json['id'], result: unknown): Json {
+  return { jsonrpc: '2.0', id: id ?? null, result }
 }
 
-function summary(issue: Issue): Omit<Issue, 'transactions'> & { transactionCount: number } {
-  const { transactions, ...rest } = issue
-  return { ...rest, transactionCount: transactions.length }
+function fail(id: Json['id'], message: string, code = -32000): Json {
+  return { jsonrpc: '2.0', id: id ?? null, error: { code, message } }
+}
+
+function text(value: unknown, isError = false): Json {
+  return { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }], ...(isError ? { isError: true } : {}) }
+}
+
+function errorText(error: unknown): Json {
+  return { content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }], isError: true }
 }
 
 export async function startMcp(getRoot: () => string | undefined, port: number): Promise<McpHandle> {
@@ -33,99 +43,75 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
     if (!value) throw new Error('未打开 BQC 工作区')
     return value
   }
+  const catalog = createIssueCatalog()
 
-  const server = new McpServer({ name: 'bqc', version: '0.0.1' })
-
-  server.registerTool('component_list', { description: '列出全部组件及其版本' }, async () =>
-    text(loadComponents(root())))
-
-  server.registerTool('component_get', {
-    description: '读取组件详情',
-    inputSchema: { component: z.string(), version: z.string().optional() },
-  }, async ({ component, version }) => {
-    const found = loadComponents(root()).find(c => c.id === component)
-    if (!found) return fail(new Error(`组件不存在：${component}`))
-    const at = version ?? found.currentVersion
-    return text({ ...found, version: at, specs: loadSpecs(root(), component, at) })
-  })
-
-  server.registerTool('spec_list', {
-    description: '列出某组件某版本的规格',
-    inputSchema: { component: z.string(), version: z.string() },
-  }, async ({ component, version }) => text(loadSpecs(root(), component, version)))
-
-  server.registerTool('spec_get', {
-    description: '读取单个规格',
-    inputSchema: { component: z.string(), version: z.string(), spec: z.string() },
-  }, async ({ component, version, spec }) => {
-    const found = loadSpecs(root(), component, version).find(s => s.id === spec || s.path === spec)
-    return found ? text(found) : fail(new Error(`规格不存在：${spec}`))
-  })
-
-  server.registerTool('issue_list', {
-    description: '列出现存议题',
-    inputSchema: { status: z.string().optional() },
-  }, async ({ status }) => {
-    const issues = listIssues(root()).map(summary)
-    return text(status ? issues.filter(i => i.status === status) : issues)
-  })
-
-  server.registerTool('issue_get', {
-    description: '读取议题',
-    inputSchema: { issueId: z.string() },
-  }, async ({ issueId }) => text(loadIssue(root(), issueId)))
-
-  server.registerTool('issue_open', {
-    description: '创建议题，返回议题 id 与目录',
-    inputSchema: {
-      title: z.string(),
-      component: z.string(),
-      baseVersion: z.string().optional(),
-    },
-  }, async input => {
+  const call = async (name: string, args: Json): Promise<Json> => {
     try {
-      const issue = openIssue(root(), input)
-      return text({ ...issue, dir: `.bqc/issues/${issue.id}` })
+      switch (name) {
+        case 'component_list':
+          return text(loadComponents(root()))
+        case 'component_get': {
+          const component = loadComponents(root()).find(c => c.id === args.component)
+          if (!component) return errorText(`组件不存在：${String(args.component)}`)
+          const version = typeof args.version === 'string' ? args.version : component.currentVersion
+          return text({ ...component, version, specs: loadSpecs(root(), component.id, version) })
+        }
+        case 'spec_list':
+          return text(loadSpecs(root(), String(args.component), String(args.version)))
+        case 'spec_get': {
+          const specs = loadSpecs(root(), String(args.component), String(args.version))
+          const found = specs.find(s => s.id === args.spec || s.path === args.spec)
+          return found ? text(found) : errorText(`规格不存在：${String(args.spec)}`)
+        }
+        case 'issue_list': {
+          const issues = listIssues(root()).map(summary)
+          return text(args.status ? issues.filter(i => i.status === args.status) : issues)
+        }
+        case 'issue_get':
+          return text(loadIssue(root(), String(args.issueId)))
+        case 'issue_open': {
+          const issue = openIssue(root(), {
+            title: String(args.title),
+            component: String(args.component),
+            ...(typeof args.baseVersion === 'string' ? { baseVersion: args.baseVersion } : {}),
+          })
+          return text({ ...issue, dir: `.bqc/issues/${issue.id}` })
+        }
+        case 'issue_submit':
+          return text(submitIssue(root(), String(args.issueId)))
+        case 'issue_close_request':
+          return text(requestClose(root(), String(args.issueId), String(args.summary)))
+        default:
+          return errorText(`未知工具：${name}`)
+      }
     } catch (error) {
-      return fail(error)
+      return errorText(error)
     }
-  })
+  }
 
-  server.registerTool('issue_submit', {
-    description: '提交评审，状态转为 pending',
-    inputSchema: { issueId: z.string() },
-  }, async ({ issueId }) => {
-    try {
-      return text(submitIssue(root(), issueId))
-    } catch (error) {
-      return fail(error)
+  const handle = async (request: RpcRequest): Promise<Json | undefined> => {
+    if (request.method === 'initialize') {
+      const requested = typeof request.params?.protocolVersion === 'string' ? request.params.protocolVersion : PROTOCOL
+      return ok(request.id, {
+        protocolVersion: requested,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: 'bqc', version: '0.0.2' },
+      })
     }
-  })
-
-  server.registerTool('issue_close_request', {
-    description: '提交关闭请求，状态转为 closing',
-    inputSchema: { issueId: z.string(), summary: z.string() },
-  }, async ({ issueId, summary }) => {
-    try {
-      return text(requestClose(root(), issueId, summary))
-    } catch (error) {
-      return fail(error)
+    if (request.method === 'ping') return ok(request.id, {})
+    if (request.method === 'tools/list') return ok(request.id, { tools: catalog })
+    if (request.method === 'tools/call') {
+      const params = request.params ?? {}
+      const name = String(params.name ?? '')
+      const args = (params.arguments ?? {}) as Json
+      return ok(request.id, await call(name, args))
     }
-  })
-
-  // 批准与打回只由 vscode 命令调用，不暴露给 AI。
-  const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: () => randomUUID() })
-  await server.connect(transport)
+    if (request.id === undefined || request.id === null) return undefined
+    return fail(request.id, `不支持的方法：${request.method}`, -32601)
+  }
 
   const http: Server = createServer((req, res) => {
-    if (!req.url?.startsWith('/mcp')) {
-      res.writeHead(404).end()
-      return
-    }
-    void transport.handleRequest(req, res).catch(error => {
-      if (!res.headersSent) res.writeHead(500, { 'content-type': 'text/plain' })
-      res.end(String(error))
-    })
+    void onRequest(req, res, handle)
   })
 
   await new Promise<void>((resolve, reject) => {
@@ -137,7 +123,50 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
     port,
     close: async () => {
       await new Promise<void>(resolve => { http.close(() => resolve()) })
-      await server.close()
     },
+  }
+}
+
+function summary(issue: Issue): Omit<Issue, 'transactions'> & { transactionCount: number } {
+  const { transactions, ...rest } = issue
+  return { ...rest, transactionCount: transactions.length }
+}
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = []
+  for await (const chunk of req) chunks.push(chunk as Buffer)
+  return Buffer.concat(chunks).toString('utf8')
+}
+
+async function onRequest(
+  req: IncomingMessage,
+  res: ServerResponse,
+  handle: (request: RpcRequest) => Promise<Json | undefined>,
+): Promise<void> {
+  if (!req.url?.startsWith('/mcp')) {
+    res.writeHead(404).end()
+    return
+  }
+  if (req.method !== 'POST') {
+    res.writeHead(405, { allow: 'POST' }).end()
+    return
+  }
+  try {
+    const body = JSON.parse(await readBody(req)) as RpcRequest | RpcRequest[]
+    const requests = Array.isArray(body) ? body : [body]
+    const responses: Json[] = []
+    for (const request of requests) {
+      const response = await handle(request)
+      if (response) responses.push(response)
+    }
+    if (responses.length === 0) {
+      res.writeHead(202).end()
+      return
+    }
+    const payload = Array.isArray(body) ? responses : responses[0]
+    res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(payload))
+  } catch (error) {
+    res.writeHead(400, { 'content-type': 'application/json' })
+      .end(JSON.stringify(fail(null, error instanceof Error ? error.message : String(error), -32700)))
   }
 }
