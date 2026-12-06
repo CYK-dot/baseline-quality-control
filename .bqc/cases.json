@@ -5,7 +5,7 @@
       "title": "事务引擎测试",
       "ref": "tests/tx.test.ts",
       "specs": [
-        "bqc/tx"
+        "bqc/tx/action"
       ],
       "status": "implemented"
     },
@@ -14,7 +14,7 @@
       "title": "用例功能测试",
       "ref": "tests/cases.test.ts",
       "specs": [
-        "bqc/case"
+        "bqc/tx/case-status"
       ],
       "status": "implemented"
     },
@@ -23,7 +23,7 @@
       "title": "地址解析测试",
       "ref": "tests/address.test.ts",
       "specs": [
-        "bqc/tx/address"
+        "bqc/tx/node"
       ],
       "status": "implemented"
     },
@@ -32,7 +32,7 @@
       "title": "活跃版本测试",
       "ref": "tests/state.test.ts",
       "specs": [
-        "bqc/ui/version-switch"
+        "bqc/ui/component-tree"
       ],
       "status": "implemented"
     },
@@ -41,7 +41,7 @@
       "title": "父路径归一化测试",
       "ref": "tests/normalize.test.ts",
       "specs": [
-        "bqc/tx/spec"
+        "bqc/store/specs"
       ],
       "status": "implemented"
     },
@@ -59,7 +59,7 @@
       "title": "议题归档测试",
       "ref": "tests/archive.test.ts",
       "specs": [
-        "bqc/issue/decide"
+        "bqc/issue/archive"
       ],
       "status": "implemented"
     },

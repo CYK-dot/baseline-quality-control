@@ -51,6 +51,11 @@ test('用例可挂多规格但不可跨组件，状态不可通过事务改', ()
   assert.throws(() => validateAndApply([{ id: 't2', node: 'case.escape', action: 'modify', fields: { status: 'passing' } }], { ...draft, cases: [multi] }), /只读/)
 })
 
+test('从 children 摘除子节点但不删除会被拒绝', () => {
+  const withChild: Spec[] = [...specs, { parent: 'bqc', path: 'bqc/ui', title: '界面', body: '' }]
+  assert.throws(() => validateAndApply([{ id: 't1', node: 'spec.bqc', action: 'modify', fields: { children: [] } }], { ...draft, specs: withChild }), /父节点/)
+})
+
 test('删除规格前必须先处理子规格', () => {
   const withChild: Spec[] = [...specs, { parent: 'bqc', path: 'bqc/ui', title: '界面', body: '' }]
   assert.throws(() => validateAndApply([{ id: 't1', node: 'spec.bqc', action: 'delete' }], { ...draft, specs: withChild }), /子规格/)

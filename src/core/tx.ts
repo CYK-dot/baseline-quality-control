@@ -98,6 +98,7 @@ export function validateInvariants(draft: Draft, baseVersion?: string): void {
     }
     if (spec.parent && !paths.has(spec.parent)) throw new Error(`父规格不存在：${spec.path} → ${spec.parent}`)
     if (spec.path === rootPath && spec.parent) throw new Error('根规格不能有父节点')
+    if (spec.path !== rootPath && !spec.parent) throw new Error(`非根规格必须有父节点：${spec.path}`)
   }
 
   const caseIds = new Set<string>()
