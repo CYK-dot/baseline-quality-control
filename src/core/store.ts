@@ -52,7 +52,8 @@ export function specsFile(root: string, component: string, version: string): str
 }
 
 export function loadSpecs(root: string, component: string, version: string): Spec[] {
-  return readJson<{ specs: Spec[] }>(specsFile(root, component, version), { specs: [] }).specs
+  const specs = readJson<{ specs: Spec[] }>(specsFile(root, component, version), { specs: [] }).specs
+  return specs.map(spec => ({ parent: spec.parent, path: spec.path, title: spec.title, body: spec.body }))
 }
 
 export function saveSpecs(root: string, component: string, version: string, specs: Spec[]): void {

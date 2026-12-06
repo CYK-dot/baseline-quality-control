@@ -31,11 +31,11 @@ export class BqcNode extends vscode.TreeItem {
 }
 
 function specNode(specs: readonly Spec[], spec: Spec, componentId: string): BqcNode {
-  const hasChildren = specs.some(s => s.parent === spec.id)
+  const hasChildren = specs.some(s => s.parent === spec.path)
   const node = new BqcNode(
     spec.title,
     'spec',
-    `${componentId}|${spec.id}`,
+    `${componentId}|${spec.path}`,
     hasChildren ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None,
   )
   node.description = spec.path
@@ -93,11 +93,11 @@ export class SpecTree extends RefreshableTree {
       return specs.filter(s => s.parent === null).map(s => specNode(specs, s, component.id))
     }
     if (element.kind === 'spec') {
-      const [componentId, specId] = element.payload.split('|')
+      const [componentId, specPath] = element.payload.split('|')
       const component = components.find(c => c.id === componentId)
       if (!component) return []
       const specs = loadSpecs(root, component.id, activeVersionOf(root, component))
-      return specs.filter(s => s.parent === specId).map(s => specNode(specs, s, component.id))
+      return specs.filter(s => s.parent === specPath).map(s => specNode(specs, s, component.id))
     }
     return []
   }

@@ -85,7 +85,8 @@ export async function startMcp(getRoot: () => string | undefined, port: number):
           return text(loadSpecs(root(), String(args.component), String(args.version)))
         case 'spec_get': {
           const specs = loadSpecs(root(), String(args.component), String(args.version))
-          const found = specs.find(s => s.id === args.spec || s.path === args.spec)
+          const wanted = String(args.spec ?? '').replace(/^spec\./, '')
+          const found = specs.find(s => s.path === wanted)
           return found ? text(found) : errorText(`规格不存在：${String(args.spec)}`)
         }
         case 'issue_list': {

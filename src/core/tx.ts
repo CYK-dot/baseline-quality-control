@@ -143,7 +143,7 @@ function validateSpecTx(specs: Spec[], tx: Tx): void {
     const parent = parentPath(tx.path)
     if (!parent) throw new Error('规格路径缺少父级')
     if (!tx.payload) throw new Error(`新增规格 ${tx.path} 缺少正文`)
-    specs.push({ id: tx.path, parent, path: tx.path, title: String(tx.value ?? lastSegment(tx.path)), body: '' })
+    specs.push({ parent, path: tx.path, title: String(tx.value ?? lastSegment(tx.path)), body: '' })
     return
   }
   const node = specByPath(specs, tx.path)
@@ -200,7 +200,6 @@ export function applyTxs(
       if (tx.action === 'add') {
         const parent = parentPath(tx.path)!
         nextSpecs.push({
-          id: tx.path,
           parent,
           path: tx.path,
           title: String(tx.value ?? lastSegment(tx.path)),

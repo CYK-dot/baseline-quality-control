@@ -29,9 +29,8 @@ export interface Component {
 }
 
 export interface Spec {
-  id: string
   parent: string | null
-  /** 展示路径，形如 bqc/ui/release */
+  /** 唯一地址，形如 bqc/ui/release */
   path: string
   title: string
   body: string

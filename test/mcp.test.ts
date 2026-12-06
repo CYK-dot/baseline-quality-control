@@ -31,7 +31,7 @@ test('MCP 服务可初始化、列出工具并创建议题', async () => {
   const root = bqcRoot(workspace)
   mkdirSync(join(root, 'specs', 'bqc'), { recursive: true })
   saveComponents(root, [{ id: 'bqc', name: 'BQC', currentVersion: '0.0.8', versions: ['0.0.8'], versionStates: [], dependencies: [] }])
-  saveSpecs(root, 'bqc', '0.0.8', [{ id: 'bqc', parent: null, path: 'bqc', title: 'BQC', body: 'old' }])
+  saveSpecs(root, 'bqc', '0.0.8', [{ parent: null, path: 'bqc', title: 'BQC', body: 'old' }])
 
   const port = 18000 + nextId++
   const server = await startMcp(() => root, port)

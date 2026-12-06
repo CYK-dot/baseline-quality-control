@@ -235,7 +235,7 @@ export class DetailPanels {
       : component.dependencies.map(d => `<li>${esc(d.component)} @ ${esc(d.version)}</li>`).join('')
 
     return page(component.name, `
-<div class="sub">${esc(component.id)} · ${esc(version)} · ${VERSION_LABELS[currentState]}</div>
+<div class="sub">${esc(version)} · ${VERSION_LABELS[currentState]}</div>
 ${this.versionPicker(root, component.id, component.currentVersion, version)}
 <dl class="meta">
   <dt>地址</dt><dd><code>${esc(qualified('component', component.id))}</code></dd>
@@ -249,42 +249,42 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
   }
 
   private specRow(specs: readonly Spec[], spec: Spec, componentId: string): string {
-    const children = specs.filter(s => s.parent === spec.id)
+    const children = specs.filter(s => s.parent === spec.path)
     const nested = children.length === 0 ? '' : `<ul>${children.map(c => this.specRow(specs, c, componentId)).join('')}</ul>`
-    return `<li><a data-action="spec" data-key="${esc(`${componentId}|${spec.id}`)}">${esc(spec.title)}</a>
+    return `<li><a data-action="spec" data-key="${esc(`${componentId}|${spec.path}`)}">${esc(spec.title)}</a>
       <span class="muted">　${esc(spec.path)}</span>${nested}</li>`
   }
 
   private specHtml(root: string, key: string, requested?: string): string {
-    const [componentId, specId] = key.split('|')
+    const [componentId, specPath] = key.split('|')
     const component = loadComponents(root).find(c => c.id === componentId)
     if (!component) return page('组件不存在', '<p class="body">未找到所属组件。</p>')
     const version = requested ?? activeVersionOf(root, component)
     const specs = loadSpecs(root, component.id, version)
-    const spec = specs.find(s => s.id === specId)
+    const spec = specs.find(s => s.path === specPath)
     if (!spec) return page('规格不存在', '<p class="body">该版本中未找到此规格。</p>')
 
-    const parent = specs.find(s => s.id === spec.parent)
-    const children = specs.filter(s => s.parent === spec.id)
-    const related = this.issuesForSpec(root, component.id, spec.id)
+    const parent = specs.find(s => s.path === spec.parent)
+    const children = specs.filter(s => s.parent === spec.path)
+    const related = this.issuesForSpec(root, spec.path)
 
     const parentHtml = parent
-      ? `<a data-action="spec" data-key="${esc(`${component.id}|${parent.id}`)}">${esc(parent.path)}</a>`
+      ? `<a data-action="spec" data-key="${esc(`${component.id}|${parent.path}`)}">${esc(parent.path)}</a>`
       : '<span class="muted">无</span>'
     const childrenHtml = children.length === 0
       ? '<span class="muted">无</span>'
-      : children.map(c => `<a data-action="spec" data-key="${esc(`${component.id}|${c.id}`)}">${esc(c.path)}</a>`).join('、')
+      : children.map(c => `<a data-action="spec" data-key="${esc(`${component.id}|${c.path}`)}">${esc(c.path)}</a>`).join('、')
     const relatedHtml = related.length === 0
       ? '<li class="muted">暂无相关议题</li>'
       : related.map(i => `<li><a data-action="issue" data-key="${esc(i.id)}">${esc(i.title)}</a>
           <span class="badge">${LABELS[i.status]}</span></li>`).join('')
 
     return page(spec.title, `
-<div class="sub">${esc(spec.path)}</div>
+
 ${this.versionPicker(root, component.id, component.currentVersion, version)}
 <dl class="meta">
   <dt>地址</dt><dd><code>${esc(qualified('spec', spec.path))}</code></dd>
-  <dt>规格 ID</dt><dd>${esc(spec.id)}</dd>
+  
   <dt>所属组件</dt><dd>${esc(component.name)}</dd>
   <dt>父规格</dt><dd>${parentHtml}</dd>
   <dt>子规格</dt><dd>${childrenHtml}</dd>
@@ -293,11 +293,10 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
 <h2>相关议题</h2><ul>${relatedHtml}</ul>`)
   }
 
-  private issuesForSpec(root: string, componentId: string, specId: string): Issue[] {
+  private issuesForSpec(root: string, specPath: string): Issue[] {
     return [...listIssues(root), ...listArchivedIssues(root)].filter(issue => {
-      if (issue.component !== componentId) return false
       try {
-        return loadTransactions(root, issue).some(tx => (tx as { specId?: string }).specId === specId)
+        return loadTransactions(root, issue).some(tx => tx.path === specPath)
       } catch {
         return false
       }

@@ -13,9 +13,9 @@ const component: Component = {
 }
 
 const tree: Spec[] = [
-  { id: 'bqc', parent: null, path: 'bqc', title: 'BQC', body: 'root' },
-  { id: 'bqc/ui', parent: 'bqc', path: 'bqc/ui', title: '界面', body: 'old' },
-  { id: 'bqc/ui/release', parent: 'bqc/ui', path: 'bqc/ui/release', title: '发布', body: 'r' },
+  { parent: null, path: 'bqc', title: 'BQC', body: 'root' },
+  { parent: 'bqc', path: 'bqc/ui', title: '界面', body: 'old' },
+  { parent: 'bqc/ui', path: 'bqc/ui/release', title: '发布', body: 'r' },
 ]
 
 const payload = (files: Record<string, string>) => (rel: string) => {
