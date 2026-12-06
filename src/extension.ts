@@ -97,6 +97,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         if (!component?.trim()) return
         const name = await vscode.window.showInputBox({ title: '组件显示名称', prompt: '例如 Baseline QC', ignoreFocusOut: true })
         if (!name?.trim()) return
+        const confirm = await vscode.window.showWarningMessage(
+          `将在当前工作区创建根组件 ${component.trim()} 与根规格，初始化只能由人执行。`,
+          { modal: true },
+          '初始化')
+        if (!confirm) return
         const result = initWorkspace(root, { component: component.trim(), name: name.trim() })
         refresh()
         vscode.window.showInformationMessage(`BQC 已初始化：${result.component} @ ${result.version}`)

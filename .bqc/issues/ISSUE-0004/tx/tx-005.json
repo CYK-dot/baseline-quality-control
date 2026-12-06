@@ -1,9 +1,9 @@
 {
+  "id": "tx-005",
+  "node": "spec.bqc/ui/init-command",
   "action": "modify",
   "fields": {
-    "body": "承诺提供 workspace_init 工具与初始化命令：仅在没有 components.json 时建立根组件与根规格，重复调用返回错误。",
-    "title": "初始化接口"
-  },
-  "id": "tx-005",
-  "node": "spec.bqc/api/workspace-init"
+    "title": "工作区初始化命令",
+    "body": "承诺初始化只对人在 VS Code 中开放：命令需二次确认后才创建根组件与根规格；MCP 不提供初始化写入口，AI 只能指导使用者执行。"
+  }
 }

@@ -14,5 +14,5 @@
     "tx/tx-004.json",
     "tx/tx-005.json"
   ],
-  "closeSummary": "补工作区初始化：新增 store/bootstrap 与 api/workspace-init 规格，提供命令与 MCP 工具；minor 递增到 1.2.0。"
+  "closeSummary": "初始化只对人在 VS Code 中开放并二次确认，删除 MCP 写入口；新增 store/bootstrap 与 ui/init-command 规格，minor 到 1.2.0。"
 }

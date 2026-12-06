@@ -36,22 +36,6 @@ export function createIssueCatalog(): ToolSpec[] {
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     },
     {
-      name: 'workspace_init',
-      description: '初始化 BQC 工作区：建立根组件与根规格，仅在没有 components.json 时可用',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          component: s('根组件 id，只能用字母、数字、下划线与减号'),
-          name: s('组件显示名称'),
-          version: opt('初始版本，缺省 0.1.0'),
-          specTitle: opt('根规格标题，缺省取组件名称'),
-          specBody: opt('根规格正文'),
-        },
-        required: ['component', 'name'],
-        additionalProperties: false,
-      },
-    },
-    {
       name: 'component_list',
       description: '列出全部组件及其版本',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },

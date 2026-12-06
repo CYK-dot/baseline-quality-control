@@ -1,16 +1,20 @@
 {
+  "id": "tx-004",
+  "node": "spec.bqc/ui",
   "action": "modify",
   "fields": {
     "children": [
-      "bqc/api/mcp-read",
-      "bqc/api/mcp-node",
-      "bqc/api/mcp-case",
-      "bqc/api/mcp-issue",
-      "bqc/api/mcp-catalog",
-      "bqc/api/command",
-      "bqc/api/workspace-init"
+      "bqc/ui/component-tree",
+      "bqc/ui/spec-tree",
+      "bqc/ui/case-list",
+      "bqc/ui/issue-tree",
+      "bqc/ui/detail-panel",
+      "bqc/ui/component-detail",
+      "bqc/ui/spec-detail",
+      "bqc/ui/case-detail",
+      "bqc/ui/issue-detail",
+      "bqc/ui/issue-review",
+      "bqc/ui/init-command"
     ]
-  },
-  "id": "tx-004",
-  "node": "spec.bqc/api"
+  }
 }

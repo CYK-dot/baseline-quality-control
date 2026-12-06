@@ -49,6 +49,7 @@ test('MCP 协议：初始化、工具列表与节点查询', async () => {
     const tools = await rpc(server.port, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} })
     const names = (tools.result as { tools: { name: string }[] }).tools.map(item => item.name)
     assert.ok(names.includes('issue_open'))
+    assert.ok(!names.includes('workspace_init'))
     assert.ok(!names.includes('issue_approve'))
     assert.ok(!names.includes('issue_reject'))
 
