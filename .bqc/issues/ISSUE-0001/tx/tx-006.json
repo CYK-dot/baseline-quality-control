@@ -1,0 +1,12 @@
+{
+  "id": "tx-006",
+  "node": "case.create-node",
+  "action": "modify",
+  "fields": {
+    "title": "新增节点需要两条事务",
+    "ref": "tests/engine.test.ts",
+    "specs": [
+      "bqc/tx/create-node"
+    ]
+  }
+}

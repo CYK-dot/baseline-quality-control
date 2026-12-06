@@ -1,0 +1,17 @@
+{
+  "id": "tx-001",
+  "node": "component.bqc",
+  "action": "modify",
+  "fields": {
+    "versions": [
+      {
+        "version": "1.0.0",
+        "status": "eos"
+      },
+      {
+        "version": "1.0.1",
+        "status": "development"
+      }
+    ]
+  }
+}

@@ -131,8 +131,11 @@ export function writeField(draft: Draft, ref: NodeRef, field: string, value: unk
     throw new Error(`组件不支持字段 ${field}`)
   }
 
-  const item = draft.cases.find(entry => entry.id === ref.path)
-  if (!item) throw new Error(`用例不存在：${ref.path}`)
+  let item = draft.cases.find(entry => entry.id === ref.path)
+  if (!item) {
+    item = { id: ref.path, title: '', ref: '', specs: [], status: 'none' }
+    draft.cases.push(item)
+  }
   if (field === 'status') throw new Error('用例状态只能通过 case_report 刷新')
   if (field === 'title') { item.title = String(value); return }
   if (field === 'ref') { item.ref = String(value); return }

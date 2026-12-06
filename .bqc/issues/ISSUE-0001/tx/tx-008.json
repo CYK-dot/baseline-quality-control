@@ -1,0 +1,12 @@
+{
+  "id": "tx-008",
+  "node": "case.validate-shapes",
+  "action": "modify",
+  "fields": {
+    "title": "两段校验拒绝非法形状",
+    "ref": "tests/engine.test.ts",
+    "specs": [
+      "bqc/tx/validate"
+    ]
+  }
+}

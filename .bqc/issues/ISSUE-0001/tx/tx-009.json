@@ -1,0 +1,12 @@
+{
+  "id": "tx-009",
+  "node": "case.version-current",
+  "action": "modify",
+  "fields": {
+    "title": "当前版本取最高 SemVer",
+    "ref": "tests/engine.test.ts",
+    "specs": [
+      "bqc/tx/version-current"
+    ]
+  }
+}

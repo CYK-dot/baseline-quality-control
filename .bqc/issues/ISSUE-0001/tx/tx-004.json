@@ -1,0 +1,6 @@
+{
+  "id": "tx-004",
+  "node": "case.mcp-suite",
+  "action": "delete",
+  "note": "MCP 协议测试已移除，待补测试后重新登记"
+}

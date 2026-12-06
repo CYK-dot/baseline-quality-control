@@ -1,0 +1,12 @@
+{
+  "id": "tx-012",
+  "node": "case.dsh-install",
+  "action": "modify",
+  "fields": {
+    "title": "DSH 安装与卸载",
+    "ref": "tests/dsh.test.ts",
+    "specs": [
+      "bqc/skill/dsh"
+    ]
+  }
+}

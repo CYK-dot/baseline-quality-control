@@ -1,0 +1,12 @@
+{
+  "id": "tx-010",
+  "node": "case.template-match",
+  "action": "modify",
+  "fields": {
+    "title": "评审模板按类型与动作匹配",
+    "ref": "tests/templates.test.ts",
+    "specs": [
+      "bqc/review/template"
+    ]
+  }
+}

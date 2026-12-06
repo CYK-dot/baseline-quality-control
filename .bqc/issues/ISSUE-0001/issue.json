@@ -1,0 +1,26 @@
+{
+  "id": "ISSUE-0001",
+  "title": "登记用例：补齐引擎、模板与存储覆盖",
+  "component": "bqc",
+  "baseVersion": "1.0.0",
+  "status": "closing",
+  "materials": [
+    "materials/review.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json",
+    "tx/tx-004.json",
+    "tx/tx-005.json",
+    "tx/tx-006.json",
+    "tx/tx-007.json",
+    "tx/tx-008.json",
+    "tx/tx-009.json",
+    "tx/tx-010.json",
+    "tx/tx-011.json",
+    "tx/tx-012.json",
+    "tx/tx-013.json"
+  ],
+  "closeSummary": "把用例绑定修正到现存测试文件，新增 8 条用例覆盖引擎、模板与存储；下线两条无测试支撑的用例；组件递增到 1.0.1。"
+}

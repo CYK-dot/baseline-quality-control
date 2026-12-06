@@ -1,0 +1,12 @@
+{
+  "id": "tx-013",
+  "node": "case.active-version",
+  "action": "modify",
+  "fields": {
+    "title": "活跃版本持久化与回退",
+    "ref": "tests/state.test.ts",
+    "specs": [
+      "bqc/store/state"
+    ]
+  }
+}

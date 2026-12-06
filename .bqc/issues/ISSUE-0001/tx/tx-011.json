@@ -1,0 +1,12 @@
+{
+  "id": "tx-011",
+  "node": "case.material-consistency",
+  "action": "modify",
+  "fields": {
+    "title": "材料必须覆盖全部事务",
+    "ref": "tests/material.test.ts",
+    "specs": [
+      "bqc/review/material"
+    ]
+  }
+}

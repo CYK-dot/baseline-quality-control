@@ -1,0 +1,12 @@
+{
+  "id": "tx-007",
+  "node": "case.delete-node",
+  "action": "modify",
+  "fields": {
+    "title": "删除节点约束",
+    "ref": "tests/engine.test.ts",
+    "specs": [
+      "bqc/tx/delete-node"
+    ]
+  }
+}
