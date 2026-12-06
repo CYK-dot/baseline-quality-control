@@ -1,0 +1,8 @@
+{
+  "id": "tx-004",
+  "type": "spec.add",
+  "specId": "case.report",
+  "parent": "case",
+  "target": "bqc/case/report",
+  "payload": "payloads/case-report.md"
+}

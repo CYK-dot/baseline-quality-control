@@ -1,0 +1,6 @@
+{
+  "id": "tx-002",
+  "type": "spec.modify",
+  "specId": "issue.decide",
+  "payload": "payloads/issue-decide.md"
+}

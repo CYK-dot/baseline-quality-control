@@ -1,0 +1,8 @@
+{
+  "id": "tx-001",
+  "type": "spec.add",
+  "specId": "ui.tx-detail",
+  "parent": "ui",
+  "target": "bqc/ui/tx-detail",
+  "payload": "payloads/ui-tx-detail.md"
+}

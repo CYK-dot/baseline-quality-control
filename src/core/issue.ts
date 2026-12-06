@@ -63,7 +63,7 @@ export function requestClose(root: string, id: string, summary: string): Issue {
 export function rejectClose(root: string, id: string, reason: string): Issue {
   const issue = loadIssue(root, id)
   if (issue.status !== 'closing') throw new Error(`议题不在关闭请求状态：${issue.status}`)
-  issue.status = 'pending'
+  issue.status = 'editing'
   issue.rejection = { reason, at: new Date().toISOString() }
   delete issue.closeSummary
   saveIssue(root, issue)

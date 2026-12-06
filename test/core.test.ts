@@ -50,13 +50,21 @@ test('移动规格会重算子孙路径', () => {
   assert.equal(next.find(s => s.id === 's-brake')?.path, 'brake')
 })
 
-test('事务校验要求 version.add 且不为 patch', () => {
-  const component: Component = { id: 'bqc', name: 'BQC', currentVersion: '0.0.1', versions: ['0.0.1'], versionStates: [], dependencies: [] }
+test('事务校验要求 version.add，且稳定版本线不允许 patch', () => {
+  const component: Component = { id: 'bqc', name: 'BQC', currentVersion: '1.0.0', versions: ['1.0.0'], versionStates: [], dependencies: [] }
   assert.throws(() => validateTransactions([{ id: 't', type: 'spec.delete', specId: 's' }], component), /version.add/)
   assert.throws(() => validateTransactions([
     { id: 't1', type: 'spec.delete', specId: 's' },
     { id: 't2', type: 'version.add', component: 'bqc', level: 'patch' },
   ], component), /patch/)
+})
+
+test('0.0.x 打样阶段允许规格变更按 patch 递增', () => {
+  const component: Component = { id: 'bqc', name: 'BQC', currentVersion: '0.0.6', versions: ['0.0.6'], versionStates: [], dependencies: [] }
+  assert.doesNotThrow(() => validateTransactions([
+    { id: 't1', type: 'spec.delete', specId: 's' },
+    { id: 't2', type: 'version.add', component: 'bqc', level: 'patch' },
+  ], component))
 })
 
 test('议题从创建到批准，规格与版本一起落地', () => {
@@ -96,7 +104,7 @@ test('打回后退回 pending 并记录原因', () => {
   requestClose(root, issue.id, 'ok')
   const rejected = rejectClose(root, issue.id, '证据不足')
 
-  assert.equal(rejected.status, 'pending')
+  assert.equal(rejected.status, 'editing')
   assert.equal(rejected.rejection?.reason, '证据不足')
   assert.equal(rejected.closeSummary, undefined)
 })

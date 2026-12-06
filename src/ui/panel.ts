@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
 import { approveClose, rejectClose } from '../core/issue.ts'
-import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions } from '../core/store.ts'
+import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions, readText, issueDir } from '../core/store.ts'
 
 export type DetailState =
   | { kind: 'component'; key: string; version?: string }
@@ -14,7 +14,7 @@ export type DetailState =
 const VERSION_LABELS = { development: '开发中', released: '已发行', eos: 'EOS' } as const
 
 const LABELS: Record<Issue['status'], string> = {
-  editing: '编辑中',
+  editing: '修改中',
   pending: '评审中',
   closing: '待关闭',
   resolved: '已关闭',
@@ -51,6 +51,17 @@ function page(title: string, body: string): string {
  .badge{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--vscode-badge-background);color:var(--vscode-badge-foreground)}
  .body{white-space:pre-wrap;line-height:1.65;font-size:13px}
  .muted{color:var(--vscode-descriptionForeground)}
+ ul.txs{list-style:none;padding:0;margin:0}
+ li.tx{border-bottom:1px solid var(--vscode-panel-border);padding:10px 0}
+ li.tx:last-child{border-bottom:none}
+ .tx-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+ .tx-body{margin-top:6px}
+ pre.payload,pre.diff{font-family:var(--vscode-editor-font-family);font-size:12px;line-height:1.5;
+   background:var(--vscode-textCodeBlock-background);border-radius:3px;padding:8px 10px;margin:4px 0 0;
+   white-space:pre-wrap;max-height:320px;overflow:auto}
+ .diff .add{color:var(--vscode-gitDecoration-addedResourceForeground)}
+ .diff .del{color:var(--vscode-gitDecoration-deletedResourceForeground);opacity:.9}
+ .diff .ctx{color:var(--vscode-descriptionForeground)}
 </style></head><body><h1>${esc(title)}</h1>${body}
 <script>
 const vscode = acquireVsCodeApi()
@@ -284,16 +295,12 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
   private issueHtml(root: string, issueId: string): string {
     const issue = loadIssue(root, issueId)
     const transactions = loadTransactions(root, issue)
+    const component = loadComponents(root).find(item => item.id === issue.component)
+    const specs = component ? loadSpecs(root, component.id, component.currentVersion) : []
+
     const txList = transactions.length === 0
       ? '<li class="muted">无事务</li>'
-      : transactions.map(tx => {
-        const detail = tx.type.startsWith('spec.')
-          ? ` <span class="muted">${esc((tx as { specId?: string }).specId ?? '')}</span>`
-          : tx.type === 'version.add'
-            ? ` <span class="muted">${esc((tx as { level?: string }).level ?? '')}</span>`
-            : ''
-        return `<li><code>${esc(tx.id)}</code> ${esc(tx.type)}${detail}</li>`
-      }).join('')
+      : transactions.map(tx => this.txCard(root, issue, tx, specs, component)).join('')
 
     const materials = issue.materials.length === 0
       ? '<li class="muted">无材料</li>'
@@ -319,7 +326,77 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
   ${notes}
 </dl>
 ${actions}
-<h2>事务</h2><ul>${txList}</ul>
+<h2>事务</h2><ul class="txs">${txList}</ul>
 <h2>议题材料</h2><ul>${materials}</ul>`)
+  }
+
+  private txCard(
+    root: string,
+    issue: Issue,
+    tx: { id: string; type: string },
+    specs: readonly Spec[],
+    component: { id: string; currentVersion: string } | undefined,
+  ): string {
+    const raw = tx as Record<string, string | number | null>
+    const payloadOf = (relative: string): string => {
+      try {
+        return readText(join(issueDir(root, issue.id), relative)).trim()
+      } catch {
+        return '（payload 缺失）'
+      }
+    }
+    let summary = ''
+    let detail = ''
+
+    if (tx.type === 'spec.add') {
+      const target = String(raw.target ?? '')
+      summary = `新增规格 ${target}`
+      detail = `<pre class="payload">${esc(payloadOf(String(raw.payload ?? '')))}</pre>`
+    } else if (tx.type === 'spec.modify') {
+      const spec = specs.find(item => item.id === raw.specId)
+      summary = `修改规格 ${spec?.path ?? String(raw.specId ?? '')}`
+      detail = this.diffHtml(spec?.body ?? '', payloadOf(String(raw.payload ?? '')))
+    } else if (tx.type === 'spec.delete') {
+      const spec = specs.find(item => item.id === raw.specId)
+      const children = specs.filter(item => item.parent === raw.specId)
+      summary = `删除规格 ${spec?.path ?? String(raw.specId ?? '')}`
+      detail = children.length === 0
+        ? '<p class="muted">该规格没有子规格。</p>'
+        : `<p class="muted">包含 ${children.length} 个子规格，需先处理：${children.map(item => esc(item.path)).join('、')}</p>`
+    } else if (tx.type === 'spec.move') {
+      const spec = specs.find(item => item.id === raw.specId)
+      const parent = specs.find(item => item.id === raw.parent)
+      summary = `移动规格 ${spec?.path ?? String(raw.specId ?? '')}`
+      detail = `<p class="muted">新父节点：${esc(parent?.path ?? '根级')}</p>`
+    } else if (tx.type === 'version.add') {
+      const level = String(raw.level ?? '')
+      summary = `递增版本（${level}）`
+      detail = `<p class="muted">${esc(component?.currentVersion ?? '')} → ${esc(level === 'major' ? 'major' : level === 'minor' ? 'minor' : 'patch')}</p>`
+    } else if (tx.type === 'version.update') {
+      summary = `版本 ${String(raw.version ?? '')} 状态改为 ${String(raw.status ?? '')}`
+    } else if (tx.type === 'dependency.update') {
+      summary = `组件引用 ${String(raw.dependency ?? '')} 改为 ${String(raw.version ?? '')}`
+    } else {
+      summary = tx.type
+    }
+
+    return `<li class="tx"><div class="tx-head"><code>${esc(tx.id)}</code> <strong>${esc(summary)}</strong></div>
+      <div class="tx-body">${detail}</div></li>`
+  }
+
+  private diffHtml(before: string, after: string): string {
+    const oldLines = before.trimEnd().split('\n')
+    const newLines = after.trimEnd().split('\n')
+    const rows: string[] = []
+    const oldSet = new Set(oldLines)
+    const newSet = new Set(newLines)
+    for (const line of oldLines) {
+      if (!newSet.has(line)) rows.push(`<div class="del">- ${esc(line)}</div>`)
+      else rows.push(`<div class="ctx">  ${esc(line)}</div>`)
+    }
+    for (const line of newLines) {
+      if (!oldSet.has(line)) rows.push(`<div class="add">+ ${esc(line)}</div>`)
+    }
+    return `<pre class="diff">${rows.join('')}</pre>`
   }
 }

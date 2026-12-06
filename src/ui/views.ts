@@ -5,7 +5,7 @@ import { stateOf } from '../core/model.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions } from '../core/store.ts'
 
 const LABELS: Record<Issue['status'], string> = {
-  editing: '编辑中',
+  editing: '修改中',
   pending: '评审中',
   closing: '待关闭',
   resolved: '已关闭',

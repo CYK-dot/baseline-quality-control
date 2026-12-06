@@ -2,7 +2,7 @@
   "name": "baseline-qc",
   "displayName": "Baseline QC",
   "description": "规格树与议题裁决：让 AI 改代码，但不悄悄改承诺。",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "publisher": "bqc",
   "private": true,
   "type": "module",

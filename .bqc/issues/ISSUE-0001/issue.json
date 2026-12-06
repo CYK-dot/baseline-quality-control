@@ -1,0 +1,23 @@
+{
+  "id": "ISSUE-0001",
+  "title": "0.1.0 设计：测试用例绑定",
+  "component": "bqc",
+  "baseVersion": "0.0.6",
+  "status": "editing",
+  "materials": [
+    "materials/design.md"
+  ],
+  "transactions": [
+    "tx/tx-001.json",
+    "tx/tx-002.json",
+    "tx/tx-003.json",
+    "tx/tx-004.json",
+    "tx/tx-005.json",
+    "tx/tx-006.json",
+    "tx/tx-007.json"
+  ],
+  "rejection": {
+    "reason": "议题中无法查看事务明细",
+    "at": "2026-12-06T11:59:06.856Z"
+  }
+}

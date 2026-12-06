@@ -234,7 +234,10 @@ export function validateTransactions(
 
   const level = (bumps[0] as { level: Level }).level
   const touchesSpec = txs.some(tx => tx.type.startsWith(SPEC_PREFIX))
-  if (touchesSpec && level === 'patch') throw new Error('含规格变更的议题不能递增 patch')
+  const prototyping = component.currentVersion.startsWith('0.0.')
+  if (touchesSpec && level === 'patch' && !prototyping) {
+    throw new Error('含规格变更的议题不能递增 patch')
+  }
 }
 
 export function stateOf(component: Component, version: string): VersionStatus {

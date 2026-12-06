@@ -1,0 +1,8 @@
+{
+  "id": "tx-006",
+  "type": "spec.add",
+  "specId": "api.mcp-case",
+  "parent": "api",
+  "target": "bqc/api/mcp-case",
+  "payload": "payloads/api-mcp-case.md"
+}
