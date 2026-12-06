@@ -289,7 +289,7 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
       : transactions.map(tx => {
         const detail = tx.type.startsWith('spec.')
           ? ` <span class="muted">${esc((tx as { specId?: string }).specId ?? '')}</span>`
-          : tx.type === 'version.bump'
+          : tx.type === 'version.add'
             ? ` <span class="muted">${esc((tx as { level?: string }).level ?? '')}</span>`
             : ''
         return `<li><code>${esc(tx.id)}</code> ${esc(tx.type)}${detail}</li>`

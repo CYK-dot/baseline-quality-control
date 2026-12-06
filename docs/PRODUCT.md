@@ -87,6 +87,7 @@
 - 删除规格
 - 移动规格
 - 递增版本
+- 变更版本状态
 - 变更组件引用
 
 一个议题可以包含多个裁决事务，一次裁决整体生效。格式见 4.3。
@@ -255,18 +256,18 @@ vscode主界面分为三栏，最左侧的活动栏、侧边栏，以及编辑�
 
 只改挂接位置，`target` 随 `parent` 重算；同级顺序按路径排序。
 
-**version.bump**
+**version.add**
 
 ```json
-{ "id": "tx-007", "type": "version.bump", "component": "app", "level": "minor" }
+{ "id": "tx-007", "type": "version.add", "component": "app", "level": "minor" }
 ```
 
 `level` 取 `major`、`minor`、`patch`。含 `spec.add`、`spec.modify` 或 `spec.delete` 时不得为 `patch`。
 
-**versiontree.update**
+**dependency.update**
 
 ```json
-{ "id": "tx-008", "type": "versiontree.update", "component": "app", "dependency": "lib-x", "version": "1.2.0" }
+{ "id": "tx-008", "type": "dependency.update", "component": "app", "dependency": "lib-x", "version": "1.2.0" }
 ```
 
 **提交时校验**
@@ -275,7 +276,7 @@ vscode主界面分为三栏，最左侧的活动栏、侧边栏，以及编辑�
 - `parent` 不存在，或 `target` 不在 `parent` 之下
 - `move` 造成环，或 `specId` 在议题内重复
 - `payload` 缺失或为空
-- 缺少 `version.bump`，或 `level` 与所含规格事务不匹配
+- 缺少 `version.add`，或 `level` 与所含规格事务不匹配
 - `dependency` 不在组件树中
 
 ### 4.4. vscode命令

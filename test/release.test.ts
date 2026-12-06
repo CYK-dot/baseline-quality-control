@@ -38,10 +38,10 @@ test('发行与 EOS 作为组件树事务在批准时执行', () => {
   const { root } = seedRepo(workspace)
 
   const issue = openIssue(root, { title: '发行 0.0.3 并停止维护旧版本', component: 'bqc' })
-  writeTx(root, issue.id, 'tx-001.json', { id: 'tx-001', type: 'version.status', component: 'bqc', version: '0.0.3', status: 'released' })
-  writeTx(root, issue.id, 'tx-002.json', { id: 'tx-002', type: 'version.status', component: 'bqc', version: '0.0.1', status: 'eos' })
-  writeTx(root, issue.id, 'tx-003.json', { id: 'tx-003', type: 'version.status', component: 'bqc', version: '0.0.2', status: 'eos' })
-  writeTx(root, issue.id, 'tx-004.json', { id: 'tx-004', type: 'version.bump', component: 'bqc', level: 'patch' })
+  writeTx(root, issue.id, 'tx-001.json', { id: 'tx-001', type: 'version.update', component: 'bqc', version: '0.0.3', status: 'released' })
+  writeTx(root, issue.id, 'tx-002.json', { id: 'tx-002', type: 'version.update', component: 'bqc', version: '0.0.1', status: 'eos' })
+  writeTx(root, issue.id, 'tx-003.json', { id: 'tx-003', type: 'version.update', component: 'bqc', version: '0.0.2', status: 'eos' })
+  writeTx(root, issue.id, 'tx-004.json', { id: 'tx-004', type: 'version.add', component: 'bqc', level: 'patch' })
 
   submitIssue(root, issue.id)
   requestClose(root, issue.id, '发行并 EOS')
@@ -65,8 +65,8 @@ test('已发行版本不能重复发行', () => {
   saveComponents(root, components)
 
   const issue = openIssue(root, { title: '重复发行', component: 'bqc' })
-  writeTx(root, issue.id, 'tx-001.json', { id: 'tx-001', type: 'version.status', component: 'bqc', version: '0.0.3', status: 'released' })
-  writeTx(root, issue.id, 'tx-002.json', { id: 'tx-002', type: 'version.bump', component: 'bqc', level: 'patch' })
+  writeTx(root, issue.id, 'tx-001.json', { id: 'tx-001', type: 'version.update', component: 'bqc', version: '0.0.3', status: 'released' })
+  writeTx(root, issue.id, 'tx-002.json', { id: 'tx-002', type: 'version.add', component: 'bqc', level: 'patch' })
   submitIssue(root, issue.id)
   assert.throws(() => requestClose(root, issue.id, 'x'), /已经发行/)
 })

@@ -50,12 +50,12 @@ test('移动规格会重算子孙路径', () => {
   assert.equal(next.find(s => s.id === 's-brake')?.path, 'brake')
 })
 
-test('事务校验要求 version.bump 且不为 patch', () => {
+test('事务校验要求 version.add 且不为 patch', () => {
   const component: Component = { id: 'bqc', name: 'BQC', currentVersion: '0.0.1', versions: ['0.0.1'], versionStates: [], dependencies: [] }
-  assert.throws(() => validateTransactions([{ id: 't', type: 'spec.delete', specId: 's' }], component), /version.bump/)
+  assert.throws(() => validateTransactions([{ id: 't', type: 'spec.delete', specId: 's' }], component), /version.add/)
   assert.throws(() => validateTransactions([
     { id: 't1', type: 'spec.delete', specId: 's' },
-    { id: 't2', type: 'version.bump', component: 'bqc', level: 'patch' },
+    { id: 't2', type: 'version.add', component: 'bqc', level: 'patch' },
   ], component), /patch/)
 })
 
@@ -71,7 +71,7 @@ test('议题从创建到批准，规格与版本一起落地', () => {
   const issue = openIssue(root, { title: '改 a', component: 'bqc' })
   const txDir = join(root, 'issues', issue.id, 'tx')
   writeFileSync(join(txDir, 'tx-001.json'), JSON.stringify({ id: 'tx-001', type: 'spec.modify', specId: 's-a', payload: 'payloads/a.md' }))
-  writeFileSync(join(txDir, 'tx-002.json'), JSON.stringify({ id: 'tx-002', type: 'version.bump', component: 'bqc', level: 'minor' }))
+  writeFileSync(join(txDir, 'tx-002.json'), JSON.stringify({ id: 'tx-002', type: 'version.add', component: 'bqc', level: 'minor' }))
   writeFileSync(join(root, 'issues', issue.id, 'payloads', 'a.md'), 'new')
 
   submitIssue(root, issue.id)
@@ -91,7 +91,7 @@ test('打回后退回 pending 并记录原因', () => {
   saveSpecs(root, 'bqc', '0.0.1', [])
 
   const issue = openIssue(root, { title: 't', component: 'bqc' })
-  writeFileSync(join(root, 'issues', issue.id, 'tx', 'tx-001.json'), JSON.stringify({ id: 'tx-001', type: 'version.bump', component: 'bqc', level: 'patch' }))
+  writeFileSync(join(root, 'issues', issue.id, 'tx', 'tx-001.json'), JSON.stringify({ id: 'tx-001', type: 'version.add', component: 'bqc', level: 'patch' }))
   submitIssue(root, issue.id)
   requestClose(root, issue.id, 'ok')
   const rejected = rejectClose(root, issue.id, '证据不足')

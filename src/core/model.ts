@@ -56,11 +56,12 @@ export type Transaction =
   | { id: string; type: 'spec.modify'; specId: string; payload: string }
   | { id: string; type: 'spec.delete'; specId: string }
   | { id: string; type: 'spec.move'; specId: string; parent: string | null }
-  | { id: string; type: 'version.bump'; component: string; level: Level }
-  | { id: string; type: 'version.status'; component: string; version: string; status: 'released' | 'eos' }
-  | { id: string; type: 'versiontree.update'; component: string; dependency: string; version: string }
+  | { id: string; type: 'version.add'; component: string; level: Level }
+  | { id: string; type: 'version.update'; component: string; version: string; status: 'released' | 'eos' }
+  | { id: string; type: 'dependency.update'; component: string; dependency: string; version: string }
 
-const SPEC_TYPES = new Set(['spec.add', 'spec.modify', 'spec.delete', 'spec.move'])
+/** 事务按前缀归域：spec.* 改规格树，version.* 与 dependency.* 改组件树。 */
+export const SPEC_PREFIX = 'spec.'
 
 export function parseVersion(v: string): [number, number, number] {
   const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(v.trim())
@@ -139,7 +140,7 @@ export function applySpecOps(
   let next = specs.map(s => ({ ...s }))
 
   for (const op of ops) {
-    if (!SPEC_TYPES.has(op.type)) continue
+    if (!op.type.startsWith(SPEC_PREFIX)) continue
     const index = byId(next)
 
     if (op.type === 'spec.add') {
@@ -202,37 +203,37 @@ export function validateTransactions(
   for (const tx of txs) {
     if (ids.has(tx.id)) throw new Error(`事务 id 重复：${tx.id}`)
     ids.add(tx.id)
-    if (SPEC_TYPES.has(tx.type)) {
+    if (tx.type.startsWith(SPEC_PREFIX)) {
       const key = (tx as { specId: string }).specId
       if (specIds.has(key)) throw new Error(`同一议题内重复操作规格：${key}`)
       specIds.add(key)
+      continue
     }
-    if (tx.type === 'version.bump' && tx.component !== component.id) {
+    if (tx.type === 'version.add' && tx.component !== component.id) {
       throw new Error(`版本事务组件不匹配：${tx.component}`)
     }
-    if (tx.type === 'version.status') {
+    if (tx.type === 'version.update') {
       if (tx.component !== component.id) throw new Error(`版本状态事务组件不匹配：${tx.component}`)
       if (tx.status !== 'released' && tx.status !== 'eos') throw new Error(`未知版本状态：${tx.status}`)
       const known = component.versions.includes(tx.version)
-      const pending = txs.some(other => other.type === 'version.bump'
+      const pending = txs.some(other => other.type === 'version.add'
         && bumpVersion(component.currentVersion, other.level) === tx.version)
       if (!known && !pending) throw new Error(`版本不存在：${tx.version}`)
       if (tx.status === 'released' && stateOf(component, tx.version) === 'released') {
         throw new Error(`${tx.version} 已经发行`)
       }
     }
-    if (tx.type === 'versiontree.update' && !component.dependencies.some(d => d.component === tx.dependency)) {
+    if (tx.type === 'dependency.update' && !component.dependencies.some(d => d.component === tx.dependency)) {
       throw new Error(`组件引用不存在：${tx.dependency}`)
     }
   }
 
-  const bumps = txs.filter(tx => tx.type === 'version.bump')
-  if (bumps.length === 0) throw new Error('议题缺少 version.bump 事务')
-  if (bumps.length > 1) throw new Error('同一议题只允许一个 version.bump')
+  const bumps = txs.filter(tx => tx.type === 'version.add')
+  if (bumps.length === 0) throw new Error('议题缺少 version.add 事务')
+  if (bumps.length > 1) throw new Error('同一议题只允许一个 version.add')
 
   const level = (bumps[0] as { level: Level }).level
-  const touchesSpec = txs.some(tx =>
-    tx.type !== 'version.bump' && tx.type !== 'versiontree.update' && tx.type !== 'version.status')
+  const touchesSpec = txs.some(tx => tx.type.startsWith(SPEC_PREFIX))
   if (touchesSpec && level === 'patch') throw new Error('含规格变更的议题不能递增 patch')
 }
 

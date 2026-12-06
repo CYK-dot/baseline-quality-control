@@ -82,22 +82,22 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
   const specs = loadSpecs(root, component.id, component.currentVersion)
   const nextSpecs = applySpecOps(specs, txs, rel => issueFileContent(root, issue, rel))
 
-  const bump = txs.find(tx => tx.type === 'version.bump') as { level: Level }
+  const bump = txs.find(tx => tx.type === 'version.add') as { level: Level }
   const version = bumpVersion(component.currentVersion, bump.level)
 
   for (const tx of txs) {
-    if (tx.type !== 'versiontree.update') continue
+    if (tx.type !== 'dependency.update') continue
     const dep = component.dependencies.find(d => d.component === tx.dependency)
     if (dep) dep.version = tx.version
   }
   component.currentVersion = version
   component.versions = [...new Set([...component.versions, version])].sort()
 
-  const commit = txs.some(tx => tx.type === 'version.status' && tx.status === 'released')
+  const commit = txs.some(tx => tx.type === 'version.update' && tx.status === 'released')
     ? headCommit(root)
     : undefined
   for (const tx of txs) {
-    if (tx.type !== 'version.status') continue
+    if (tx.type !== 'version.update') continue
     const states = component.versionStates.filter(state => state.version !== tx.version)
     states.push(tx.status === 'released'
       ? { version: tx.version, status: 'released', commit, releasedAt: new Date().toISOString() }
