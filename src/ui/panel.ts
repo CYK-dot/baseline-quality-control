@@ -2,14 +2,16 @@
 import * as vscode from 'vscode'
 import { join } from 'node:path'
 import type { Issue, Spec } from '../core/model.ts'
+import { stateOf } from '../core/model.ts'
 import { approveClose, rejectClose } from '../core/issue.ts'
-import { releaseComponent } from '../core/release.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions } from '../core/store.ts'
 
 export type DetailState =
   | { kind: 'component'; key: string; version?: string }
   | { kind: 'spec'; key: string; version?: string }
   | { kind: 'issue'; key: string }
+
+const VERSION_LABELS = { development: '开发中', released: '已发行', eos: 'EOS' } as const
 
 const LABELS: Record<Issue['status'], string> = {
   editing: '编辑中',
@@ -138,21 +140,6 @@ export class DetailPanels {
         await vscode.window.showTextDocument(doc, { preview: true })
         return
       }
-      if (message.type === 'release') {
-        const componentId = String(message.id ?? '')
-        const confirm = await vscode.window.showWarningMessage(
-          `把 ${componentId} 的当前版本标记为已发行？将记录当前 git 提交。`,
-          { modal: true },
-          '标记发行',
-        )
-        if (!confirm) return
-        const result = releaseComponent(root, componentId)
-        vscode.window.showInformationMessage(`${result.version} 已发行，对应提交 ${result.commit.slice(0, 7)}。`)
-        this.onChanged()
-        const state = this.states.get(id)
-        if (state) this.render(id, state)
-        return
-      }
       if (message.type === 'approve' || message.type === 'reject') {
         const issueId = String(message.id ?? '')
         const confirm = await vscode.window.showWarningMessage(
@@ -201,16 +188,17 @@ export class DetailPanels {
     const version = requested ?? component.currentVersion
     const specs = loadSpecs(root, component.id, version)
     const issues = listIssues(root).filter(issue => issue.component === component.id)
-    const released = component.releases.find(release => release.version === version)
+    const currentState = stateOf(component, version)
 
-    const releaseButton = component.status === 'development' && version === component.currentVersion
-      ? `<div class="row"><button data-action="release" data-id="${esc(component.id)}">标记为已发行</button></div>`
-      : ''
-
-    const releaseList = component.releases.length === 0
-      ? '<li class="muted">尚未发行</li>'
-      : component.releases.slice().reverse().map(release => `<li>${esc(release.version)}
-          <span class="muted">　${esc(release.commit.slice(0, 7))} · ${esc(release.releasedAt.slice(0, 10))}</span></li>`).join('')
+    const stateList = component.versions.slice().reverse().map(v => {
+      const state = stateOf(component, v)
+      const record = component.versionStates.find(item => item.version === v)
+      const detail = record?.commit
+        ? `${record.commit.slice(0, 7)} · ${record.releasedAt?.slice(0, 10) ?? ''}`
+        : ''
+      return `<li>${esc(v)} <span class="badge">${VERSION_LABELS[state]}</span>
+        <span class="muted">　${esc(detail)}</span></li>`
+    }).join('')
 
     const specList = specs.filter(s => s.parent === null).length === 0
       ? '<li class="muted">该版本暂无规格</li>'
@@ -226,14 +214,13 @@ export class DetailPanels {
       : component.dependencies.map(d => `<li>${esc(d.component)} @ ${esc(d.version)}</li>`).join('')
 
     return page(component.name, `
-<div class="sub">${esc(component.id)} · ${esc(version)} · ${released ? '已发行' : '开发中'}</div>
+<div class="sub">${esc(component.id)} · ${esc(version)} · ${VERSION_LABELS[currentState]}</div>
 ${this.versionPicker(root, component.id, component.currentVersion, version)}
-${releaseButton}
 <dl class="meta">
   <dt>全部版本</dt><dd>${esc(component.versions.join('、') || '无')}</dd>
   <dt>规格数量</dt><dd>${specs.length}</dd>
 </dl>
-<h2>发行记录</h2><ul>${releaseList}</ul>
+<h2>版本状态</h2><ul>${stateList}</ul>
 <h2>组件引用</h2><ul>${deps}</ul>
 <h2>规格树</h2><ul>${specList}</ul>
 <h2>相关议题</h2><ul>${issueList}</ul>`)

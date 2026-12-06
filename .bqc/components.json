@@ -3,16 +3,16 @@
     {
       "id": "bqc",
       "name": "Baseline QC",
-      "currentVersion": "0.0.4",
+      "currentVersion": "0.0.5",
       "versions": [
         "0.0.1",
         "0.0.2",
         "0.0.3",
-        "0.0.4"
+        "0.0.4",
+        "0.0.5"
       ],
       "dependencies": [],
-      "status": "development",
-      "releases": []
+      "versionStates": []
     }
   ]
 }

@@ -2,6 +2,7 @@
 import { join } from 'node:path'
 import type { Component, Issue, Level } from './model.ts'
 import { applySpecOps, bumpVersion, validateTransactions } from './model.ts'
+import { headCommit } from './git.ts'
 import {
   archiveIssue, createIssueDir, issueDir, issueFileContent, loadComponents, loadIssue, loadSpecs, loadTransactions,
   nextIssueId, readText, saveComponents, saveIssue, saveSpecs,
@@ -90,8 +91,20 @@ export function approveClose(root: string, id: string): { issue: Issue; version:
     if (dep) dep.version = tx.version
   }
   component.currentVersion = version
-  component.status = 'development'
   component.versions = [...new Set([...component.versions, version])].sort()
+
+  const commit = txs.some(tx => tx.type === 'version.status' && tx.status === 'released')
+    ? headCommit(root)
+    : undefined
+  for (const tx of txs) {
+    if (tx.type !== 'version.status') continue
+    const states = component.versionStates.filter(state => state.version !== tx.version)
+    states.push(tx.status === 'released'
+      ? { version: tx.version, status: 'released', commit, releasedAt: new Date().toISOString() }
+      : { version: tx.version, status: 'eos' })
+    component.versionStates = states
+  }
+
   saveComponents(root, components)
   saveSpecs(root, component.id, version, nextSpecs)
 

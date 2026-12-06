@@ -51,7 +51,7 @@ test('移动规格会重算子孙路径', () => {
 })
 
 test('事务校验要求 version.bump 且不为 patch', () => {
-  const component: Component = { id: 'bqc', name: 'BQC', currentVersion: '0.0.1', versions: ['0.0.1'], status: 'development', releases: [], dependencies: [] }
+  const component: Component = { id: 'bqc', name: 'BQC', currentVersion: '0.0.1', versions: ['0.0.1'], versionStates: [], dependencies: [] }
   assert.throws(() => validateTransactions([{ id: 't', type: 'spec.delete', specId: 's' }], component), /version.bump/)
   assert.throws(() => validateTransactions([
     { id: 't1', type: 'spec.delete', specId: 's' },
@@ -64,7 +64,7 @@ test('议题从创建到批准，规格与版本一起落地', () => {
   const root = bqcRoot(workspace)
   mkdirSync(join(root, 'specs', 'bqc'), { recursive: true })
   saveComponents(root, [
-    { id: 'bqc', name: 'BQC', currentVersion: '0.0.1', versions: ['0.0.1'], status: 'development', releases: [], dependencies: [] },
+    { id: 'bqc', name: 'BQC', currentVersion: '0.0.1', versions: ['0.0.1'], versionStates: [], dependencies: [] },
   ])
   saveSpecs(root, 'bqc', '0.0.1', [{ id: 's-a', parent: null, path: 'a', title: 'a', body: 'old' }])
 
@@ -87,7 +87,7 @@ test('打回后退回 pending 并记录原因', () => {
   const workspace = mkdtempSync(join(tmpdir(), 'bqc-'))
   const root = bqcRoot(workspace)
   mkdirSync(join(root, 'specs', 'bqc'), { recursive: true })
-  saveComponents(root, [{ id: 'bqc', name: 'BQC', currentVersion: '0.0.1', versions: ['0.0.1'], status: 'development', releases: [], dependencies: [] }])
+  saveComponents(root, [{ id: 'bqc', name: 'BQC', currentVersion: '0.0.1', versions: ['0.0.1'], versionStates: [], dependencies: [] }])
   saveSpecs(root, 'bqc', '0.0.1', [])
 
   const issue = openIssue(root, { title: 't', component: 'bqc' })

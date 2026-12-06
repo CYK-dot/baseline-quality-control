@@ -1,0 +1,291 @@
+{
+  "specs": [
+    {
+      "id": "bqc",
+      "parent": null,
+      "path": "bqc",
+      "title": "Baseline QC",
+      "body": "承诺以可验证的规格树固定对外承诺，并以议题裁决作为规格与组件树变更的唯一通道，使 AI 可以改代码但不能悄悄改承诺。"
+    },
+    {
+      "id": "ui",
+      "parent": "bqc",
+      "path": "bqc/ui",
+      "title": "只读界面，不提供内容编辑",
+      "body": "承诺在活动栏提供只读的 BQC 视图，仅用于浏览组件、规格与待关闭议题，不提供任何新建、编辑或删除内容的界面入口。"
+    },
+    {
+      "id": "ui.component-list",
+      "parent": "ui",
+      "path": "bqc/ui/component-list",
+      "title": "按版本列出组件及其状态",
+      "body": "承诺在组件树上显示每个组件的当前版本与状态，开发中、已发行与 EOS 可一眼区分。"
+    },
+    {
+      "id": "ui.component-detail",
+      "parent": "ui",
+      "path": "bqc/ui/component-detail",
+      "title": "展示组件版本、子组件、规格与议题",
+      "body": "承诺以 webview 面板展示组件详情，包含每个版本的状态与发行提交、版本下拉、规格树与相关议题，点击规格或议题可跳转。"
+    },
+    {
+      "id": "ui.spec-tree",
+      "parent": "ui",
+      "path": "bqc/ui/spec-tree",
+      "title": "选定组件后展示其规格树",
+      "body": "承诺在用户选定版本树中的任一组件后，按父子层级展示该组件在该版本下的完整规格树。"
+    },
+    {
+      "id": "ui.spec-detail",
+      "parent": "ui",
+      "path": "bqc/ui/spec-detail",
+      "title": "展示规格元信息、父子规格与相关议题",
+      "body": "承诺以 webview 面板展示规格详情，包含编号、路径、所属组件、版本下拉、可点击的父规格与子规格，以及涉及该规格的议题。"
+    },
+    {
+      "id": "ui.issue-detail",
+      "parent": "ui",
+      "path": "bqc/ui/issue-detail",
+      "title": "展示议题事务与材料链接",
+      "body": "承诺以 webview 面板展示议题详情，包含状态、组件与基线版本、全部裁决事务、可打开的议题材料，并在 closing 时提供批准与打回按钮。"
+    },
+    {
+      "id": "ui.issue-review",
+      "parent": "ui",
+      "path": "bqc/ui/issue-review",
+      "title": "closing 议题可批准或打回",
+      "body": "承诺仅在议题状态为 closing 时于议题面板提供批准与打回按钮，批准后执行事务并归档，打回后退回 pending 等待重新裁决。"
+    },
+    {
+      "id": "issue",
+      "parent": "bqc",
+      "path": "bqc/issue",
+      "title": "议题是裁决的唯一载体",
+      "body": "承诺议题是规格争议的唯一裁决载体，完整承载背景、选项、影响、风险等材料与若干裁决事务，一次裁决整体生效。"
+    },
+    {
+      "id": "issue.open",
+      "parent": "issue",
+      "path": "bqc/issue/open",
+      "title": "创建议题并返回目录",
+      "body": "承诺调用 issue_open 时创建议题目录并写入初始 issue.json，返回议题 id 与目录供补充材料与事务。"
+    },
+    {
+      "id": "issue.submit",
+      "parent": "issue",
+      "path": "bqc/issue/submit",
+      "title": "提交评审，状态转 pending",
+      "body": "承诺 issue_submit 将议题状态转为 pending，且提交评审后仍允许继续修改材料与事务，直到提出关闭请求。"
+    },
+    {
+      "id": "issue.close-request",
+      "parent": "issue",
+      "path": "bqc/issue/close-request",
+      "title": "提交关闭请求，状态转 closing 并冻结事务",
+      "body": "承诺 issue_close_request 校验事务后把状态转为 closing，写入关闭说明并冻结事务，等待人工批准或打回。"
+    },
+    {
+      "id": "issue.decide",
+      "parent": "issue",
+      "path": "bqc/issue/decide",
+      "title": "人类批准或打回，批准后执行事务并归档",
+      "body": "承诺只有人类可在 VS Code 中批准或打回 closing 议题；批准后由插件执行事务、递增版本并归档，打回则退回 pending 并记录原因。"
+    },
+    {
+      "id": "issue.permission",
+      "parent": "issue",
+      "path": "bqc/issue/permission",
+      "title": "AI 无批准权限",
+      "body": "承诺 MCP 不向 AI 暴露批准或打回能力，AI 只能创建议题、提交评审和提交关闭请求，审批权始终属于人类。"
+    },
+    {
+      "id": "tx",
+      "parent": "bqc",
+      "path": "bqc/tx",
+      "title": "事务是唯一的变更执行单位",
+      "body": "承诺对规格树、版本与组件引用的所有变更都必须表达为议题下的裁决事务，并由插件在批准关闭时统一执行。"
+    },
+    {
+      "id": "tx.spec",
+      "parent": "tx",
+      "path": "bqc/tx/spec",
+      "title": "规格新增、修改、删除、移动",
+      "body": "承诺以 spec.add、spec.modify、spec.delete、spec.move 完成规格的新增、修改、删除与移动；修改整体替换正文，移动只改挂接位置并重算路径。"
+    },
+    {
+      "id": "tx.version",
+      "parent": "tx",
+      "path": "bqc/tx/version",
+      "title": "按 SemVer 递增组件版本",
+      "body": "承诺以 version.bump 按 SemVer 递增组件版本；0.0.x 打样阶段允许规格变更按 patch 递增，0.1.0 起含规格变更时必须为 minor、规格大改必须为 major。"
+    },
+    {
+      "id": "tx.dependency",
+      "parent": "tx",
+      "path": "bqc/tx/dependency",
+      "title": "变更组件引用",
+      "body": "承诺以 versiontree.update 变更组件对子组件的引用版本，且目标依赖必须已存在于版本树中。"
+    },
+    {
+      "id": "tx.batch",
+      "parent": "tx",
+      "path": "bqc/tx/batch",
+      "title": "同一议题内事务整体生效",
+      "body": "承诺同一议题内的全部事务在一次裁决中整体生效，任一事务校验失败则整个议题不落地。"
+    },
+    {
+      "id": "tx.validate",
+      "parent": "tx",
+      "path": "bqc/tx/validate",
+      "title": "提交时校验目标、父子、环、重复与版本一致性",
+      "body": "承诺在提交关闭请求与批准执行时校验 specId 冲突、parent 与 target 不匹配、移动成环、议题内 specId 重复、payload 为空以及 version.bump 的缺失或不匹配。"
+    },
+    {
+      "id": "api",
+      "parent": "bqc",
+      "path": "bqc/api",
+      "title": "0 层接口",
+      "body": "承诺对外只暴露 MCP 工具、议题与事务格式、VS Code 命令三类 0 层接口，规格树、版本树与议题归档仅作为内部状态，不定义额外接口。"
+    },
+    {
+      "id": "api.mcp-read",
+      "parent": "api",
+      "path": "bqc/api/mcp-read",
+      "title": "提供组件、规格、议题的只读查询",
+      "body": "承诺通过 component_list、component_get、spec_list、spec_get、issue_list、issue_get 提供与 VS Code 侧一致的只读查询，成功返回数据、失败返回错误码与原因。"
+    },
+    {
+      "id": "api.mcp-issue",
+      "parent": "api",
+      "path": "bqc/api/mcp-issue",
+      "title": "提供议题生命周期操作",
+      "body": "承诺通过 issue_open、issue_submit、issue_close_request 提供创建议题、提交评审、提交关闭请求三类生命周期操作，不提供批准或打回。"
+    },
+    {
+      "id": "api.command",
+      "parent": "api",
+      "path": "bqc/api/command",
+      "title": "提供批准、打回、MCP 开关、skill 目录命令",
+      "body": "承诺提供八条 VS Code 命令：批准关闭、打回、查看详情、刷新、开启或关闭 MCP 服务、查看 Skill 目录、为 DSH 安装/更新扩展、为 DSH 卸载扩展。"
+    },
+    {
+      "id": "skill",
+      "parent": "bqc",
+      "path": "bqc/skill",
+      "title": "随扩展分发的 harness 技能",
+      "body": "承诺随扩展分发 bqc-basis、bqc-design、bqc-develop、bqc-test 四份 harness 技能文档，覆盖理念查询以及设计、开发、测试工作流，不自动安装到任何 harness。"
+    },
+    {
+      "id": "skill.basis",
+      "parent": "skill",
+      "path": "bqc/skill/basis",
+      "title": "说明 bqc 理念与查询方式",
+      "body": "承诺说明 BQC 的规格、议题与事务理念，并给出通过 MCP 工具查阅组件、规格和议题的方式，明确 AI 没有批准权限。"
+    },
+    {
+      "id": "skill.work",
+      "parent": "skill",
+      "path": "bqc/skill/work",
+      "title": "指导 AI 在设计、开发、测试中依规工作",
+      "body": "承诺指导 AI 在设计阶段把需求拆成可证伪规格并发起议题，在开发阶段遵循既有承诺，在测试阶段验证规格并在偏离时发起议题。"
+    },
+    {
+      "id": "skill.distribute",
+      "parent": "skill",
+      "path": "bqc/skill/distribute",
+      "title": "由扩展提供目录，手动装载",
+      "body": "承诺随扩展分发技能目录并提供查看命令，同时提供 DSH 一键安装：仅写入自身托管的技能目录与带标记的配置块，可用卸载命令完整还原。"
+    },
+    {
+      "id": "guard",
+      "parent": "bqc",
+      "path": "bqc/guard",
+      "title": "写入边界",
+      "body": "承诺划定唯一写入边界：插件是规格树、组件树与已关闭议题的唯一写入者，AI 与人类不得绕过议题直接改写这三类内容。"
+    },
+    {
+      "id": "guard.single-writer",
+      "parent": "guard",
+      "path": "bqc/guard/single-writer",
+      "title": "只有插件写入两棵树与归档",
+      "body": "承诺规格树、组件树、版本递增与议题归档只能由插件在批准关闭时写入，其他角色一律通过议题间接变更。"
+    },
+    {
+      "id": "guard.soft",
+      "parent": "guard",
+      "path": "bqc/guard/soft",
+      "title": "无法阻止外部硬改，只能检测与告警",
+      "body": "承诺在文件系统层面无法阻止外部硬改的前提下，检测并告警受管文件被绕过插件修改的情况。"
+    },
+    {
+      "id": "nfr",
+      "parent": "bqc",
+      "path": "bqc/nfr",
+      "title": "非功能",
+      "body": "承诺在性能、兼容性与数据本地性三方面达到可验证指标，且这些非功能承诺与功能规格同树管理、同样需要裁决才能变更。"
+    },
+    {
+      "id": "nfr.performance",
+      "parent": "nfr",
+      "path": "bqc/nfr/performance",
+      "title": "千条规格内，树视图 200ms 内响应",
+      "body": "承诺在千条规格以内，规格树视图的展开与刷新在 200ms 内响应。"
+    },
+    {
+      "id": "nfr.compat",
+      "parent": "nfr",
+      "path": "bqc/nfr/compat",
+      "title": "事务按 type 分发，新增类型不破坏旧议题",
+      "body": "承诺事务按 type 分发执行，新增事务类型不会破坏既有议题的读取与批准流程。"
+    },
+    {
+      "id": "nfr.local",
+      "parent": "nfr",
+      "path": "bqc/nfr/local",
+      "title": "全部数据留在工作区，不上传",
+      "body": "承诺规格、议题、事务与归档等全部数据只保存在工作区本地，不上传到任何远端服务。"
+    },
+    {
+      "id": "ui.detail-panel",
+      "parent": "ui",
+      "path": "bqc/ui/detail-panel",
+      "title": "详情以 webview 渲染，支持交互",
+      "body": "承诺所有详情以 webview 渲染为可交互面板，提供跳转、版本切换与操作按钮，而不是只读文本。"
+    },
+    {
+      "id": "dsh",
+      "parent": "bqc",
+      "path": "bqc/dsh",
+      "title": "DSH 适配",
+      "body": "承诺提供针对 DSH 的一键安装与卸载，只改动自身托管的内容，并可完整还原。"
+    },
+    {
+      "id": "dsh.install",
+      "parent": "dsh",
+      "path": "bqc/dsh/install",
+      "title": "安装或更新到 DSH",
+      "body": "承诺把四份技能写入 DSH 技能目录，并在所选 profile 的 cordis.patch.yml 注入带标记的 MCP 客户端配置，写入前备份配置。"
+    },
+    {
+      "id": "dsh.uninstall",
+      "parent": "dsh",
+      "path": "bqc/dsh/uninstall",
+      "title": "从 DSH 卸载",
+      "body": "承诺按安装记录删除已安装技能并移除配置中的标记块，其余配置保持不变。"
+    },
+    {
+      "id": "ui.release",
+      "parent": "ui",
+      "path": "bqc/ui/release",
+      "title": "版本状态只经事务变更",
+      "body": "承诺在组件树与详情面板展示版本状态：开发中、已发行、EOS；状态不提供直接编辑入口，只能通过裁决事务变更。"
+    },
+    {
+      "id": "tx.version-status",
+      "parent": "tx",
+      "path": "bqc/tx/version-status",
+      "title": "发行与 EOS 作为组件树事务",
+      "body": "承诺以 version.status 事务设置版本状态：released 记录当前 git 提交与时间，eos 表示停止维护；同一议题内可为多个旧版本一并置为 EOS。"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 /** 只读树视图：组件、规格、议题。详情由 webview 面板渲染。 */
 import * as vscode from 'vscode'
 import type { Issue, Spec } from '../core/model.ts'
+import { stateOf } from '../core/model.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions } from '../core/store.ts'
 
 const LABELS: Record<Issue['status'], string> = {
@@ -10,6 +11,9 @@ const LABELS: Record<Issue['status'], string> = {
   resolved: '已关闭',
   rejected: '已拒绝',
 }
+
+const VERSION_LABELS = { development: '开发中', released: '已发行', eos: 'EOS' } as const
+const labelOf = (status: keyof typeof VERSION_LABELS): string => VERSION_LABELS[status]
 
 export class BqcNode extends vscode.TreeItem {
   constructor(
@@ -53,7 +57,7 @@ export class ComponentTree extends RefreshableTree {
     if (!element) {
       return components.map(c => {
         const node = new BqcNode(c.name, 'component', c.id, vscode.TreeItemCollapsibleState.Collapsed)
-        node.description = `${c.currentVersion} · ${c.status === 'released' ? '已发行' : '开发中'}`
+        node.description = `${c.currentVersion} · ${labelOf(stateOf(c, c.currentVersion))}`
         node.contextValue = 'bqc.component'
         return node
       })
@@ -63,12 +67,11 @@ export class ComponentTree extends RefreshableTree {
     if (!component) return []
     return component.versions.slice().reverse().map(v => {
       const node = new BqcNode(v, 'version', component.id)
-      const released = component.releases.find(release => release.version === v)
-      node.description = released
-        ? `已发行 · ${released.commit.slice(0, 7)}`
-        : v === component.currentVersion
-          ? '开发中'
-          : undefined
+      const state = stateOf(component, v)
+      const record = component.versionStates.find(item => item.version === v)
+      node.description = record?.commit
+        ? `${labelOf(state)} · ${record.commit.slice(0, 7)}`
+        : labelOf(state)
       node.contextValue = 'bqc.version'
       return node
     })

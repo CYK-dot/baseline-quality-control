@@ -2,7 +2,7 @@
   "name": "baseline-qc",
   "displayName": "Baseline QC",
   "description": "规格树与议题裁决：让 AI 改代码，但不悄悄改承诺。",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "bqc",
   "private": true,
   "type": "module",
@@ -83,11 +83,6 @@
         "command": "bqc.openDetail",
         "title": "查看详情",
         "category": "Baseline QC"
-      },
-      {
-        "command": "bqc.releaseComponent",
-        "title": "标记为已发行",
-        "category": "Baseline QC"
       }
     ],
     "menus": {
@@ -113,11 +108,6 @@
           "command": "bqc.rejectIssue",
           "when": "view == bqc.issues && viewItem == bqc.issue.closing",
           "group": "inline@2"
-        },
-        {
-          "command": "bqc.releaseComponent",
-          "when": "view == bqc.components && viewItem == bqc.component",
-          "group": "inline@1"
         }
       ]
     },

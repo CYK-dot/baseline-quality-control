@@ -24,11 +24,22 @@ export function readText(file: string): string {
 
 export function loadComponents(root: string): Component[] {
   const components = readJson<{ components: Component[] }>(join(root, 'components.json'), { components: [] }).components
-  return components.map(component => ({
-    ...component,
-    status: component.status ?? 'development',
-    releases: component.releases ?? [],
-  }))
+  return components.map(component => {
+    const legacy = component as Component & {
+      status?: string
+      releases?: { version: string; commit: string; releasedAt: string }[]
+    }
+    const states = component.versionStates ?? (legacy.releases ?? []).map(release => ({
+      version: release.version,
+      status: 'released' as const,
+      commit: release.commit,
+      releasedAt: release.releasedAt,
+    }))
+    if (legacy.status === 'released' && !states.some(state => state.version === component.currentVersion)) {
+      states.push({ version: component.currentVersion, status: 'released' })
+    }
+    return { ...component, versionStates: states }
+  })
 }
 
 export function saveComponents(root: string, components: Component[]): void {

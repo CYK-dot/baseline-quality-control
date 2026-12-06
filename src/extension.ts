@@ -2,7 +2,6 @@
 import * as vscode from 'vscode'
 import { approveClose, rejectClose } from './core/issue.ts'
 import { bqcRoot, listIssues, loadComponents } from './core/store.ts'
-import { releaseComponent } from './core/release.ts'
 import { dshStatus, installToDsh, listProfiles, resolveDshHome, uninstallFromDsh } from './dsh/adapt.ts'
 import { startMcp, type McpHandle } from './mcp/server.ts'
 import { ComponentTree, IssueTree, SpecTree } from './ui/views.ts'
@@ -131,27 +130,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand('bqc.showSkills', async () => {
       const folder = vscode.Uri.joinPath(context.extensionUri, 'skills')
       await vscode.env.openExternal(folder)
-    }),
-    vscode.commands.registerCommand('bqc.releaseComponent', async (node?: { payload?: string }) => {
-      const root = bqc()
-      if (!root) return
-      try {
-        const componentId = node?.payload ?? (await pickComponent(root))
-        if (!componentId) return
-        const component = loadComponents(root).find(c => c.id === componentId)
-        if (!component) throw new Error(`组件不存在：${componentId}`)
-        const confirm = await vscode.window.showWarningMessage(
-          `把 ${component.name} 的 ${component.currentVersion} 标记为已发行？将记录当前 git 提交。`,
-          { modal: true },
-          '标记发行',
-        )
-        if (confirm !== '标记发行') return
-        const result = releaseComponent(root, componentId)
-        refresh()
-        vscode.window.showInformationMessage(`${result.version} 已发行，对应提交 ${result.commit.slice(0, 7)}。`)
-      } catch (error) {
-        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
-      }
     }),
     vscode.commands.registerCommand('bqc.installDsh', async () => {
       try {

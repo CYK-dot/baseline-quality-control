@@ -7,23 +7,24 @@ export interface Dependency {
   version: string
 }
 
-/** 版本状态：开发中的版本可以被继续改动，已发行版本只读。 */
-export type VersionStatus = 'development' | 'released'
+/** 版本状态：开发中可继续改动，已发行只读，EOS 表示停止维护。 */
+export type VersionStatus = 'development' | 'released' | 'eos'
 
-export interface Release {
+export interface VersionState {
   version: string
+  status: VersionStatus
   /** 发行时对应的 git 提交 */
-  commit: string
-  releasedAt: string
+  commit?: string
+  releasedAt?: string
 }
 
 export interface Component {
   id: string
   name: string
   currentVersion: string
-  status: VersionStatus
   versions: string[]
-  releases: Release[]
+  /** 每个版本的状态；缺失即视为开发中 */
+  versionStates: VersionState[]
   dependencies: Dependency[]
 }
 
@@ -56,6 +57,7 @@ export type Transaction =
   | { id: string; type: 'spec.delete'; specId: string }
   | { id: string; type: 'spec.move'; specId: string; parent: string | null }
   | { id: string; type: 'version.bump'; component: string; level: Level }
+  | { id: string; type: 'version.status'; component: string; version: string; status: 'released' | 'eos' }
   | { id: string; type: 'versiontree.update'; component: string; dependency: string; version: string }
 
 const SPEC_TYPES = new Set(['spec.add', 'spec.modify', 'spec.delete', 'spec.move'])
@@ -208,6 +210,17 @@ export function validateTransactions(
     if (tx.type === 'version.bump' && tx.component !== component.id) {
       throw new Error(`版本事务组件不匹配：${tx.component}`)
     }
+    if (tx.type === 'version.status') {
+      if (tx.component !== component.id) throw new Error(`版本状态事务组件不匹配：${tx.component}`)
+      if (tx.status !== 'released' && tx.status !== 'eos') throw new Error(`未知版本状态：${tx.status}`)
+      const known = component.versions.includes(tx.version)
+      const pending = txs.some(other => other.type === 'version.bump'
+        && bumpVersion(component.currentVersion, other.level) === tx.version)
+      if (!known && !pending) throw new Error(`版本不存在：${tx.version}`)
+      if (tx.status === 'released' && stateOf(component, tx.version) === 'released') {
+        throw new Error(`${tx.version} 已经发行`)
+      }
+    }
     if (tx.type === 'versiontree.update' && !component.dependencies.some(d => d.component === tx.dependency)) {
       throw new Error(`组件引用不存在：${tx.dependency}`)
     }
@@ -218,6 +231,11 @@ export function validateTransactions(
   if (bumps.length > 1) throw new Error('同一议题只允许一个 version.bump')
 
   const level = (bumps[0] as { level: Level }).level
-  const touchesSpec = txs.some(tx => tx.type !== 'version.bump' && tx.type !== 'versiontree.update')
+  const touchesSpec = txs.some(tx =>
+    tx.type !== 'version.bump' && tx.type !== 'versiontree.update' && tx.type !== 'version.status')
   if (touchesSpec && level === 'patch') throw new Error('含规格变更的议题不能递增 patch')
+}
+
+export function stateOf(component: Component, version: string): VersionStatus {
+  return component.versionStates.find(state => state.version === version)?.status ?? 'development'
 }
