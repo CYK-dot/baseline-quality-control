@@ -67,7 +67,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     starting = true
     try {
       const port = vscode.workspace.getConfiguration('bqc').get<number>('mcp.port', 8721)
-      mcp = await startMcp(bqc, port)
+      mcp = await startMcp(port)
       vscode.window.showInformationMessage(`BQC MCP 已启动：http://127.0.0.1:${port}/mcp`)
     } catch (error) {
       vscode.window.showErrorMessage(`BQC MCP 启动失败：${error instanceof Error ? error.message : String(error)}`)

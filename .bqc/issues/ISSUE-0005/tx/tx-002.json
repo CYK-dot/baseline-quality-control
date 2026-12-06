@@ -1,4 +1,6 @@
 {
+  "id": "tx-002",
+  "node": "spec.bqc/api",
   "action": "modify",
   "fields": {
     "children": [
@@ -8,9 +10,7 @@
       "bqc/api/mcp-issue",
       "bqc/api/mcp-catalog",
       "bqc/api/command",
-      "bqc/api/workspace-binding"
+      "bqc/api/root-parameter"
     ]
-  },
-  "id": "tx-002",
-  "node": "spec.bqc/api"
+  }
 }

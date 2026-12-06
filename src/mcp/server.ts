@@ -1,6 +1,7 @@
 /** MCP 服务：无会话 JSON-RPC over HTTP，进程重启不影响已连接客户端。 */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { resolve } from 'node:path'
+import { existsSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import type { Component, Issue } from '../core/model.ts'
 import type { Tx } from '../core/tx.ts'
 import { stateOf } from '../core/model.ts'
@@ -42,37 +43,32 @@ function errorText(error: unknown): Json {
   return { content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }], isError: true }
 }
 
-export async function startMcp(getRoot: () => string | undefined, port: number): Promise<McpHandle> {
-  const defaultRoot = (): string => {
-    const value = getRoot()
-    if (!value) throw new Error('未打开 BQC 工作区')
-    return value
-  }
-  const catalog = createIssueCatalog() as unknown as { name: string; description: string; inputSchema: { properties?: Record<string, unknown> } }[]
-  catalog.push({ name: 'workspace_info', description: '返回当前绑定的工作区与组件版本', inputSchema: { properties: {} } })
+export async function startMcp(port: number): Promise<McpHandle> {
+  const catalog = createIssueCatalog() as unknown as { name: string; description: string; inputSchema: { properties?: Record<string, unknown>; required?: string[] } }[]
+  catalog.push({ name: 'root_info', description: '返回根组件路径下的组件与版本', inputSchema: { properties: {} } })
   for (const tool of catalog) {
     tool.inputSchema.properties = tool.inputSchema.properties ?? {}
-    tool.inputSchema.properties.workspace = { type: 'string', description: '工作区绝对路径，必须与 VS Code 打开的目录一致' }
+    tool.inputSchema.properties.root = { type: 'string', description: '根组件路径，即包含 .bqc 的目录' }
+    tool.inputSchema.required = ['root', ...(tool.inputSchema.required ?? [])]
   }
 
-  const resolveRoot = (workspace: unknown): string => {
-    const bound = defaultRoot()
-    if (typeof workspace !== 'string' || !workspace.trim()) return bound
-    const normalize = (value: string): string => resolve(value).replace(/[\\\\/]+$/, '').toLowerCase()
-    if (normalize(workspace) !== normalize(bound)) {
-      throw new Error(`该 BQC 服务只服务工作区 ${bound}；${workspace} 未在 VS Code 中打开`)
-    }
-    return bound
+  /** 每次调用自带根组件路径；服务进程不绑定任何目录。 */
+  const requireRoot = (raw: unknown): string => {
+    if (typeof raw !== 'string' || !raw.trim()) throw new Error('必须传入根组件路径 root')
+    const base = resolve(raw.trim())
+    const internal = join(base, '.bqc')
+    if (!existsSync(join(internal, 'components.json'))) throw new Error(`根组件路径未初始化：${base}`)
+    return internal
   }
 
   const call = async (name: string, args: Json): Promise<Json> => {
     try {
-      const root = (): string => resolveRoot(args.workspace)
+      const root = (): string => requireRoot(args.root)
       switch (name) {
-        case 'workspace_info': {
+        case 'root_info': {
           const base = root()
           const component = loadComponents(base)[0]
-          return text({ workspace: base, component: component?.id ?? null, version: component?.currentVersion ?? null })
+          return text({ root: base.replace(/[\\/]\.bqc$/, ''), component: component?.id ?? null, version: component?.currentVersion ?? null })
         }
         case 'component_list':
           return text(loadComponents(root()).map(withAddresses))

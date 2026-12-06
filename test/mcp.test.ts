@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { bqcRoot, saveComponents } from '../src/core/store.ts'
 import { saveCases } from '../src/core/cases.ts'
@@ -33,12 +33,12 @@ function seed(): string {
     ],
   }), 'utf8')
   saveCases(root, [{ id: 'escape', title: '转义', ref: 'tests/x', specs: ['bqc/api'], status: 'implemented' }])
-  return root
+  return dirname(root)
 }
 
 test('MCP 协议：初始化、工具列表与节点查询', async () => {
-  const root = seed()
-  const server = await startMcp(() => root, 0)
+  const project = seed()
+  const server = await startMcp(0)
   try {
     const init = await rpc(server.port, {
       jsonrpc: '2.0', id: 1, method: 'initialize',
@@ -49,11 +49,12 @@ test('MCP 协议：初始化、工具列表与节点查询', async () => {
     const tools = await rpc(server.port, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} })
     const names = (tools.result as { tools: { name: string }[] }).tools.map(item => item.name)
     assert.ok(names.includes('issue_open'))
+    assert.ok(names.includes('root_info'))
     assert.ok(!names.includes('workspace_init'))
     assert.ok(!names.includes('issue_approve'))
     assert.ok(!names.includes('issue_reject'))
 
-    const node = await rpc(server.port, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'node_get', arguments: { address: 'case.escape' } } })
+    const node = await rpc(server.port, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'node_get', arguments: { root: project, address: 'case.escape' } } })
     const detail = JSON.parse(textOf(node)) as { type: string; fields: { specs: string[] } }
     assert.equal(detail.type, 'case')
     assert.deepEqual(detail.fields.specs, ['bqc/api'])
@@ -62,25 +63,30 @@ test('MCP 协议：初始化、工具列表与节点查询', async () => {
   }
 })
 
-test('workspace 参数必须与绑定工作区一致', async () => {
-  const root = seed()
-  const server = await startMcp(() => root, 0)
+test('每次调用必须传入根组件路径', async () => {
+  const project = seed()
+  const server = await startMcp(0)
   try {
-    const ok = await rpc(server.port, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'workspace_info', arguments: { workspace: root } } })
-    assert.equal((JSON.parse(textOf(ok)) as { workspace: string }).workspace, root)
+    const info = await rpc(server.port, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'root_info', arguments: { root: project } } })
+    const payload = JSON.parse(textOf(info)) as { component: string; version: string }
+    assert.equal(payload.component, 'bqc')
+    assert.equal(payload.version, '1.0.1')
 
-    const bad = await rpc(server.port, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'component_list', arguments: { workspace: 'C:/not-opened' } } })
-    assert.match(textOf(bad), /只服务工作区/)
+    const missing = await rpc(server.port, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'component_list', arguments: {} } })
+    assert.match(textOf(missing), /必须传入根组件路径/)
+
+    const cold = await rpc(server.port, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'component_list', arguments: { root: join(tmpdir(), 'bqc-not-init') } } })
+    assert.match(textOf(cold), /未初始化/)
   } finally {
     await server.close()
   }
 })
 
 test('MCP 拒绝未知工具并返回错误', async () => {
-  const root = seed()
-  const server = await startMcp(() => root, 0)
+  const project = seed()
+  const server = await startMcp(0)
   try {
-    const response = await rpc(server.port, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'nope', arguments: {} } })
+    const response = await rpc(server.port, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'nope', arguments: { root: project } } })
     assert.match(textOf(response), /未知工具/)
   } finally {
     await server.close()

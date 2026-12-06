@@ -1,6 +1,6 @@
 {
   "id": "ISSUE-0005",
-  "title": "MCP 工具增加工作区参数与绑定查询",
+  "title": "MCP 工具改为无状态根组件路径",
   "component": "bqc",
   "baseVersion": "1.2.0",
   "status": "closing",
@@ -12,5 +12,5 @@
     "tx/tx-002.json",
     "tx/tx-003.json"
   ],
-  "closeSummary": "MCP 工具增加可选 workspace 参数与 workspace_info；路径不匹配时报错，避免跨目录误读；minor 到 1.3.0。"
+  "closeSummary": "MCP 改为无状态：每次调用必须传入根组件路径 root，服务按路径读写；GUI 以当前工作区为根；新增 root-parameter 规格，minor 到 1.3.0。"
 }

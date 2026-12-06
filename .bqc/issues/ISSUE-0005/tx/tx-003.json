@@ -1,9 +1,9 @@
 {
+  "id": "tx-003",
+  "node": "spec.bqc/api/root-parameter",
   "action": "modify",
   "fields": {
-    "body": "承诺所有 MCP 工具都接受可选的 workspace 参数，值必须是 VS Code 当前打开的工作区绝对路径；传入其他路径时报错并返回绑定路径，避免 AI 读到别的项目。提供 workspace_info 返回绑定工作区、组件与版本。",
-    "title": "工作区绑定"
-  },
-  "id": "tx-003",
-  "node": "spec.bqc/api/workspace-binding"
+    "title": "根组件路径参数",
+    "body": "承诺 MCP 服务不绑定任何目录：每次工具调用都必须传入 root（包含 .bqc 的目录）；服务按该路径无状态读写，未初始化的路径报错。GUI 侧以当前工作区路径作为根组件路径。"
+  }
 }
