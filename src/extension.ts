@@ -4,7 +4,8 @@ import { approveClose, rejectClose } from './core/issue.ts'
 import { bqcRoot, listIssues } from './core/store.ts'
 import { dshStatus, installToDsh, listProfiles, resolveDshHome, uninstallFromDsh } from './dsh/adapt.ts'
 import { startMcp, type McpHandle } from './mcp/server.ts'
-import { ComponentTree, IssueTree, SpecTree, openDetail, registerDetailProvider } from './ui/views.ts'
+import { ComponentTree, IssueTree, SpecTree } from './ui/views.ts'
+import { DetailPanels, type DetailState } from './ui/panel.ts'
 
 function workspaceRoot(): string | undefined {
   return vscode.workspace.workspaceFolders?.[0]?.uri.fsPath
@@ -31,7 +32,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.window.registerTreeDataProvider('bqc.specs', specTree),
     vscode.window.registerTreeDataProvider('bqc.issues', issueTree),
   )
-  registerDetailProvider(context, bqc)
+  const panels = new DetailPanels(bqc, () => refresh())
 
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50)
   status.command = 'bqc.toggleMcp'
@@ -80,8 +81,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   }
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('bqc.openDetail', async (node) => {
-      if (node) await openDetail(node)
+    vscode.commands.registerCommand('bqc.openDetail', (node) => {
+      if (node) panels.open(stateOf(node))
     }),
     vscode.commands.registerCommand('bqc.refresh', refresh),
     vscode.commands.registerCommand('bqc.approveIssue', async (node?: { payload?: string }) => {
@@ -208,6 +209,12 @@ async function pickClosing(root: string | undefined): Promise<string | undefined
 
 export async function deactivate(): Promise<void> {
   return
+}
+
+function stateOf(node: { kind: string; payload: string }): DetailState {
+  if (node.kind === 'spec') return { kind: 'spec', key: node.payload }
+  if (node.kind === 'issue' || node.kind === 'tx') return { kind: 'issue', key: node.payload.split('|')[0]! }
+  return { kind: 'component', key: node.payload }
 }
 
 
