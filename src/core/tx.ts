@@ -1,6 +1,7 @@
 /** 事务：两棵树共用一套寻址，名字为 路径.字段.动作。 */
 import type { Component, Level, Spec } from './model.ts'
 import { bumpVersion, lastSegment, parentPath, specByPath, stateOf } from './model.ts'
+import { assertName } from './address.ts'
 
 export type TxTree = 'spec' | 'component'
 export type TxAction = 'add' | 'modify' | 'delete'

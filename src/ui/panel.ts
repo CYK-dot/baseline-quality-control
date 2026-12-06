@@ -3,6 +3,7 @@ import * as vscode from 'vscode'
 import { join } from 'node:path'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
+import { dotAlias } from '../core/address.ts'
 import { txLabel, txName, type Tx } from '../core/tx.ts'
 import { approveClose, rejectClose } from '../core/issue.ts'
 import { listArchivedIssues, listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions, readText, issueDir } from '../core/store.ts'
@@ -235,6 +236,7 @@ export class DetailPanels {
 <div class="sub">${esc(component.id)} · ${esc(version)} · ${VERSION_LABELS[currentState]}</div>
 ${this.versionPicker(root, component.id, component.currentVersion, version)}
 <dl class="meta">
+  <dt>地址</dt><dd><code>${esc(component.id)}</code> <span class="muted">/ 点号 ${esc(dotAlias(component.id))}</span></dd>
   <dt>全部版本</dt><dd>${esc(component.versions.join('、') || '无')}</dd>
   <dt>规格数量</dt><dd>${specs.length}</dd>
 </dl>
@@ -279,6 +281,7 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
 <div class="sub">${esc(spec.path)}</div>
 ${this.versionPicker(root, component.id, component.currentVersion, version)}
 <dl class="meta">
+  <dt>地址</dt><dd><code>${esc(spec.path)}</code> <span class="muted">/ 点号 ${esc(dotAlias(spec.path))}</span></dd>
   <dt>规格 ID</dt><dd>${esc(spec.id)}</dd>
   <dt>所属组件</dt><dd>${esc(component.name)}</dd>
   <dt>父规格</dt><dd>${parentHtml}</dd>

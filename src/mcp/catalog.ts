@@ -17,6 +17,20 @@ const opt = (description: string) => ({ type: 'string', description })
 export function createIssueCatalog(): ToolSpec[] {
   return [
     {
+      name: 'node_get',
+      description: '按地址读取节点，支持 bqc/ui/release 与 bqc.ui.release 两种写法',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          address: s('节点地址，如 bqc、bqc.ui.release、bqc.version/0.0.9'),
+          version: opt('规格版本，缺省为当前版本'),
+          depth: { type: 'number', description: '子节点展开层数 0-2，缺省 1' },
+        },
+        required: ['address'],
+        additionalProperties: false,
+      },
+    },
+    {
       name: 'tx_catalog',
       description: '返回事务寻址语法：树、路径、字段与动作',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },

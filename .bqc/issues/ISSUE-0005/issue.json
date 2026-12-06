@@ -1,16 +1,20 @@
 {
   "id": "ISSUE-0005",
-  "title": "MCP 暴露可寻址的树与事务语法",
+  "title": "地址机制重构：双索引与通用节点查询",
   "component": "bqc",
   "baseVersion": "0.0.9",
   "status": "closing",
   "materials": [
-    "materials/why.md"
+    "materials/refactor.md"
   ],
   "transactions": [
     "tx/tx-001.json",
     "tx/tx-002.json",
-    "tx/tx-003.json"
+    "tx/tx-003.json",
+    "tx/tx-004.json",
+    "tx/tx-005.json",
+    "tx/tx-006.json",
+    "tx/tx-007.json"
   ],
-  "closeSummary": "组件与版本返回可寻址字段，新增 tx_catalog 工具，版本递增到 0.0.10。"
+  "closeSummary": "地址支持斜杠与点号两种写法、新增 node_get 通用查询、同名约束与详情页地址展示，版本递增到 0.0.10。"
 }
