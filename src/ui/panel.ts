@@ -61,23 +61,15 @@ function page(title: string, body: string): string {
  pre.payload,pre.diff{font-family:var(--vscode-editor-font-family);font-size:12px;line-height:1.5;
    background:var(--vscode-textCodeBlock-background);border-radius:3px;padding:8px 10px;margin:4px 0 0;
    white-space:pre-wrap;max-height:320px;overflow:auto}
- .diff .add{color:var(--vscode-gitDecoration-addedResourceForeground)}
- .diff .del{color:var(--vscode-gitDecoration-deletedResourceForeground);opacity:.9}
- .diff .ctx{color:var(--vscode-descriptionForeground)}
+
  .compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
- .compare:has(> div:only-child){grid-template-columns:1fr}
+
  .col-title{font-size:11px;color:var(--vscode-descriptionForeground);margin-bottom:4px}
  .compare pre.payload{max-height:420px}
 </style></head><body><h1>${esc(title)}</h1>${body}
 <script>
 const vscode = acquireVsCodeApi()
 document.addEventListener('click', event => {
-  const toggle = event.target.closest('[data-compare]')
-  if (toggle) {
-    const box = document.getElementById('cmp-' + toggle.dataset.compare)
-    if (box) box.hidden = !box.hidden
-    return
-  }
   const el = event.target.closest('[data-action]')
   if (!el) return
   const action = el.dataset.action
@@ -370,20 +362,19 @@ ${actions}
     if (tx.tree === 'spec') {
       const node = specs.find(item => item.path === tx.path)
       if (tx.action === 'add') {
-        const body = payloadOf(tx.payload ?? '')
-        detail = `<pre class="payload">${esc(body)}</pre>${this.compareHtml(tx.id, '', body)}`
+        detail = this.twoColumn('', payloadOf(tx.payload ?? ''), '（新增）')
       } else if (tx.action === 'delete') {
         const children = specs.filter(item => item.parent === tx.path)
-        detail = children.length === 0
-          ? '<p class="muted">该规格没有子规格。</p>'
+        const note = children.length === 0
+          ? ''
           : `<p class="muted">包含 ${children.length} 个子规格，需先处理。</p>`
+        detail = `${this.twoColumn(node?.body ?? '', '', '（删除）')}${note}`
       } else if (tx.field === 'body') {
-        const after = payloadOf(tx.payload ?? '')
-        detail = `${this.diffHtml(node?.body ?? '', after)}${this.compareHtml(tx.id, node?.body ?? '', after)}`
+        detail = this.twoColumn(node?.body ?? '', payloadOf(tx.payload ?? ''), '')
       } else if (tx.field === 'title') {
-        detail = `<p class="muted">${esc(node?.title ?? '')} → ${esc(String(tx.value ?? ''))}</p>`
+        detail = this.twoColumn(node?.title ?? '', String(tx.value ?? ''), '')
       } else if (tx.field === 'parent') {
-        detail = `<p class="muted">新父节点：${esc(String(tx.value ?? '根级'))}</p>`
+        detail = this.twoColumn(node?.parent ?? '根级', String(tx.value ?? '根级'), '')
       }
     } else if (tx.action === 'add') {
       detail = `<p class="muted">递增级别：${esc(String(tx.value ?? ''))}</p>`
@@ -401,27 +392,11 @@ ${actions}
       <div class="tx-body">${detail}</div></li>`
   }
 
-  private compareHtml(id: string, before: string, after: string): string {
-    const left = before ? `<div><div class="col-title">改动前</div><pre class="payload">${esc(before)}</pre></div>` : ''
-    const right = after ? `<div><div class="col-title">改动后</div><pre class="payload">${esc(after)}</pre></div>` : ''
-    if (!left && !right) return ''
-    return `<button class="secondary" data-compare="${esc(id)}">对照全文</button>
-      <div class="compare" id="cmp-${esc(id)}" hidden>${left}${right}</div>`
-  }
-
-  private diffHtml(before: string, after: string): string {
-    const oldLines = before.trimEnd().split('\n')
-    const newLines = after.trimEnd().split('\n')
-    const rows: string[] = []
-    const oldSet = new Set(oldLines)
-    const newSet = new Set(newLines)
-    for (const line of oldLines) {
-      if (!newSet.has(line)) rows.push(`<div class="del">- ${esc(line)}</div>`)
-      else rows.push(`<div class="ctx">  ${esc(line)}</div>`)
-    }
-    for (const line of newLines) {
-      if (!oldSet.has(line)) rows.push(`<div class="add">+ ${esc(line)}</div>`)
-    }
-    return `<pre class="diff">${rows.join('')}</pre>`
+  private twoColumn(before: string, after: string, note: string): string {
+    const cell = (title: string, body: string): string =>
+      `<div><div class="col-title">${title}</div><pre class="payload">${esc(body || '（空）')}</pre></div>`
+    const left = before ? cell('改动前', before) : '<div><div class="col-title">改动前</div><pre class="payload muted">（无）</pre></div>'
+    const right = after ? cell('改动后', after) : '<div><div class="col-title">改动后</div><pre class="payload muted">（无）</pre></div>'
+    return `${note ? `<p class="muted">${esc(note)}</p>` : ''}<div class="compare">${left}${right}</div>`
   }
 }

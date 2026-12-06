@@ -3,7 +3,7 @@
   "title": "0.0.9 修复：事务统一寻址",
   "component": "bqc",
   "baseVersion": "0.0.8",
-  "status": "closing",
+  "status": "editing",
   "materials": [
     "materials/why.md",
     "materials/addressing.md"
@@ -17,5 +17,8 @@
     "tx/tx-006.json",
     "tx/tx-007.json"
   ],
-  "closeSummary": "事务统一为 路径.字段.动作，新增 tx.address 规格并改写五条事务规格，版本递增到 0.0.9。"
+  "rejection": {
+    "reason": "tx标签格式改下",
+    "at": "2026-12-06T12:38:27.658Z"
+  }
 }
