@@ -2,6 +2,7 @@
 import * as vscode from 'vscode'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
+import { activeVersionOf } from '../core/state.ts'
 import { txLabel } from '../core/tx.ts'
 import { listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions } from '../core/store.ts'
 
@@ -59,8 +60,9 @@ export class ComponentTree extends RefreshableTree {
     const components = loadComponents(root)
     if (!element) {
       return components.map(c => {
+        const active = activeVersionOf(root, c)
         const node = new BqcNode(c.name, 'component', c.id, vscode.TreeItemCollapsibleState.Collapsed)
-        node.description = `${c.currentVersion} · ${labelOf(stateOf(c, c.currentVersion))}`
+        node.description = `${active} · ${labelOf(stateOf(c, active))}`
         node.contextValue = 'bqc.component'
         return node
       })
@@ -68,16 +70,11 @@ export class ComponentTree extends RefreshableTree {
     if (element.kind !== 'component') return []
     const component = components.find(c => c.id === element.payload)
     if (!component) return []
-    return component.versions.slice().reverse().map(v => {
-      const node = new BqcNode(v, 'version', component.id)
-      const state = stateOf(component, v)
-      const record = component.versionStates.find(item => item.version === v)
-      node.description = record?.commit
-        ? `${labelOf(state)} · ${record.commit.slice(0, 7)}`
-        : labelOf(state)
-      node.contextValue = 'bqc.version'
-      return node
-    })
+    const active = activeVersionOf(root, component)
+    const node = new BqcNode(active, 'version', component.id)
+    node.description = `活跃版本 · ${labelOf(stateOf(component, active))}`
+    node.contextValue = 'bqc.version'
+    return [node]
   }
 }
 
@@ -92,14 +89,14 @@ export class SpecTree extends RefreshableTree {
     if (element.kind === 'component') {
       const component = components.find(c => c.id === element.payload)
       if (!component) return []
-      const specs = loadSpecs(root, component.id, component.currentVersion)
+      const specs = loadSpecs(root, component.id, activeVersionOf(root, component))
       return specs.filter(s => s.parent === null).map(s => specNode(specs, s, component.id))
     }
     if (element.kind === 'spec') {
       const [componentId, specId] = element.payload.split('|')
       const component = components.find(c => c.id === componentId)
       if (!component) return []
-      const specs = loadSpecs(root, component.id, component.currentVersion)
+      const specs = loadSpecs(root, component.id, activeVersionOf(root, component))
       return specs.filter(s => s.parent === specId).map(s => specNode(specs, s, component.id))
     }
     return []

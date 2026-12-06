@@ -15,7 +15,10 @@
     "tx/tx-005.json",
     "tx/tx-006.json",
     "tx/tx-007.json",
-    "tx/tx-008.json"
+    "tx/tx-008.json",
+    "tx/tx-009.json",
+    "tx/tx-010.json",
+    "tx/tx-011.json"
   ],
-  "closeSummary": "补充树节点单击打开详情的规格；地址双索引、node_get 与面板地址展示一并提交，版本递增到 0.0.10。"
+  "closeSummary": "组件树与规格树只展示活跃版本并支持右键切换；连同地址双索引与 node_get，版本递增到 0.0.10。"
 }

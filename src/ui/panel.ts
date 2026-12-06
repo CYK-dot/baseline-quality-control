@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import type { Issue, Spec } from '../core/model.ts'
 import { stateOf } from '../core/model.ts'
 import { dotAlias } from '../core/address.ts'
+import { activeVersionOf } from '../core/state.ts'
 import { txLabel, txName, type Tx } from '../core/tx.ts'
 import { approveClose, rejectClose } from '../core/issue.ts'
 import { listArchivedIssues, listIssues, loadComponents, loadIssue, loadSpecs, loadTransactions, readText, issueDir } from '../core/store.ts'
@@ -204,7 +205,7 @@ export class DetailPanels {
     const components = loadComponents(root)
     const component = components.find(c => c.id === componentId)
     if (!component) return page('组件不存在', '<p class="body">未找到该组件。</p>')
-    const version = requested ?? component.currentVersion
+    const version = requested ?? activeVersionOf(root, component)
     const specs = loadSpecs(root, component.id, version)
     const issues = [...listIssues(root), ...listArchivedIssues(root)].filter(issue => issue.component === component.id)
     const currentState = stateOf(component, version)
@@ -257,7 +258,7 @@ ${this.versionPicker(root, component.id, component.currentVersion, version)}
     const [componentId, specId] = key.split('|')
     const component = loadComponents(root).find(c => c.id === componentId)
     if (!component) return page('组件不存在', '<p class="body">未找到所属组件。</p>')
-    const version = requested ?? component.currentVersion
+    const version = requested ?? activeVersionOf(root, component)
     const specs = loadSpecs(root, component.id, version)
     const spec = specs.find(s => s.id === specId)
     if (!spec) return page('规格不存在', '<p class="body">该版本中未找到此规格。</p>')

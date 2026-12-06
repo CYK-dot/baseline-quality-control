@@ -2,6 +2,7 @@
 import * as vscode from 'vscode'
 import { approveClose, rejectClose } from './core/issue.ts'
 import { bqcRoot, listIssues, loadComponents } from './core/store.ts'
+import { activeVersionOf, setActiveVersion } from './core/state.ts'
 import { dshStatus, installToDsh, listProfiles, resolveDshHome, uninstallFromDsh } from './dsh/adapt.ts'
 import { startMcp, type McpHandle } from './mcp/server.ts'
 import { ComponentTree, IssueTree, SpecTree } from './ui/views.ts'
@@ -85,6 +86,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (node) panels.open(stateOf(node))
     }),
     vscode.commands.registerCommand('bqc.refresh', refresh),
+    vscode.commands.registerCommand('bqc.switchVersion', async (node?: { payload?: string }) => {
+      const root = bqc()
+      if (!root || !node?.payload) return
+      try {
+        const component = loadComponents(root).find(item => item.id === node.payload)
+        if (!component) throw new Error(`组件不存在：${node.payload}`)
+        const active = activeVersionOf(root, component)
+        const picked = await vscode.window.showQuickPick(
+          component.versions.slice().reverse().map(version => ({
+            label: version,
+            description: version === active ? '当前活跃' : version === component.currentVersion ? '最新' : undefined,
+          })),
+          { title: `切换 ${component.id} 的活跃版本` },
+        )
+        if (!picked) return
+        setActiveVersion(root, component, picked.label)
+        refresh()
+      } catch (error) {
+        vscode.window.showErrorMessage(error instanceof Error ? error.message : String(error))
+      }
+    }),
     vscode.commands.registerCommand('bqc.approveIssue', async (node?: { payload?: string }) => {
       const root = bqc()
       const id = node?.payload ?? (await pickClosing(root))

@@ -83,6 +83,11 @@
         "command": "bqc.openDetail",
         "title": "查看详情",
         "category": "Baseline QC"
+      },
+      {
+        "command": "bqc.switchVersion",
+        "title": "切换活跃版本",
+        "category": "Baseline QC"
       }
     ],
     "menus": {
@@ -103,6 +108,11 @@
           "command": "bqc.rejectIssue",
           "when": "view == bqc.issues && viewItem == bqc.issue.closing",
           "group": "inline@2"
+        },
+        {
+          "command": "bqc.switchVersion",
+          "when": "view == bqc.components && viewItem == bqc.component",
+          "group": "navigation@1"
         }
       ]
     },
