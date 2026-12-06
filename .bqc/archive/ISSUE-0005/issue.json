@@ -3,7 +3,7 @@
   "title": "MCP 工具改为无状态根组件路径",
   "component": "bqc",
   "baseVersion": "1.2.0",
-  "status": "closing",
+  "status": "resolved",
   "materials": [
     "materials/review.md"
   ],

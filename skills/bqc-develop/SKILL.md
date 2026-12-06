@@ -9,7 +9,7 @@ description: 当 AI 在 BQC 项目中编码实现功能或修复缺陷时使用�
 
 ## 基本原则
 
-- 动手前先查 `component_list`、`spec_list`、`spec_get`，确认组件当前版本与相关规格树。
+- 动手前先查 `root_info`、`component_list`、`spec_list`、`spec_get`，确认组件当前版本与相关规格树。**所有 MCP 调用都要传 `root`（含 .bqc 的目录）。**
 - 实现必须满足规格的前提、结果与失败方式；规格没写的对外行为不要擅自增加。
 - 发现规格与实现冲突、或规格之间无法同时满足，先停下，不要用代码"绕过"。
 - 不得硬编码修改 `.bqc/components.json`、`.bqc/specs/**` 与已关闭议题；这些只能由插件在议题批准后写入。
@@ -23,7 +23,7 @@ description: 当 AI 在 BQC 项目中编码实现功能或修复缺陷时使用�
 - 需要改变对外承诺、错误行为、性能或兼容性边界；
 - 实现时发现既有规格不可验证、互相矛盾或缺少必要承诺。
 
-流程：`issue_open` 创建议题 → 在 `.bqc/issues/<issueId>/` 补材料和事务 → `issue_submit` 提交评审 → 按裁决修改事务 → `issue_close_request` 提交关闭请求。批准与打回由人类完成，AI 没有批准权限。
+流程：`issue_open` 必须声明全部事务并自动生成评审材料 → 逐条填写材料 → `issue_submit` 提交评审 → `issue_close_request` 提交关闭请求。批准与打回由人类完成，AI 没有批准权限。
 
 ## 编码与自检
 

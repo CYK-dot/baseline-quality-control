@@ -21,8 +21,8 @@ description: 当 AI 承接新需求，需要把需求拆成规格、准备议题
 
 ## 发起议题
 
-1. 调用 `issue_open`，传 `title`、`component`、`baseVersion`。
-2. 在返回的 `.bqc/issues/<issueId>/` 下补齐 `materials/` 与事务文件，规格正文放 `payloads/`。
-3. 事务要完整：新增规格用 `spec.add`，修改正文用 `spec.modify`，并附带匹配的 `version.bump`。
-4. 调用 `issue_submit` 提交评审；收到裁决结论前不要假定通过。
-5. AI 无权执行事务，也无权批准或打回。
+1. 调用 `issue_open`，**必须传 `root`（含 `.bqc` 的目录）、`title`、`component`，以及完整的 `transactions` 数组**。插件会写出事务文件并按「节点类型 + 动作」模板生成 `materials/review.md`。
+2. 事务只有 `modify` 与 `delete`；`modify` 可一次改多个字段，多值字段整体替换。
+3. 新增规格节点用两条事务：父节点 `children` 追加路径，再给新节点写 `title` 等字段。
+4. 逐条填写材料里的模板行，别删模板标题；提交时插件会校验材料覆盖了全部事务。
+5. 调用 `issue_submit` 提交评审；`issue_close_request` 提交关闭请求。AI 无权批准或打回。
