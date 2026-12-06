@@ -77,7 +77,7 @@ function readIssuesFrom(dir: string): Issue[] {
 }
 
 export function listIssues(root: string): Issue[] {
-  return readIssuesFrom(join(root, 'issues'))
+  return readIssuesFrom(join(root, 'issues')).filter(issue => issue.status !== 'rejected')
 }
 
 export function listArchivedIssues(root: string): Issue[] {

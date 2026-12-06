@@ -72,6 +72,19 @@ export function rejectClose(root: string, id: string, reason: string): Issue {
   return issue
 }
 
+/** 撤回议题：终态，置为 rejected 并归档，不再出现在活动列表。 */
+export function withdrawIssue(root: string, id: string, reason: string): Issue {
+  const issue = loadIssue(root, id)
+  if (issue.status === 'resolved' || issue.status === 'rejected') {
+    throw new Error(`议题已结束，无法撤回：${issue.status}`)
+  }
+  issue.status = 'rejected'
+  issue.rejection = { reason, at: new Date().toISOString() }
+  delete issue.closeSummary
+  archiveIssue(root, issue)
+  return issue
+}
+
 export function approveClose(root: string, id: string): { issue: Issue; version: string } {
   const issue = loadIssue(root, id)
   if (issue.status !== 'closing') throw new Error(`议题不在关闭请求状态：${issue.status}`)

@@ -14,7 +14,8 @@
     "tx/tx-004.json",
     "tx/tx-005.json",
     "tx/tx-006.json",
-    "tx/tx-007.json"
+    "tx/tx-007.json",
+    "tx/tx-008.json"
   ],
-  "closeSummary": "按新地址格式新增六条用例绑定规格，版本按 minor 递增到 0.1.0。"
+  "closeSummary": "新增撤回议题规格；用例绑定六条规格与 0.1.0 版本递增保持不变。"
 }
